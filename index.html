@@ -141,9 +141,12 @@
     #global-view-container { display: none; margin-top: 1rem; }
     .global-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
     .global-card { background: var(--container-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; position: relative; }
+    .global-card.urgente { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.5); }
+    .global-card.controle { background: rgba(2, 132, 199, 0.12); border: 1px solid rgba(2, 132, 199, 0.5); }
     .global-card img { width: 100%; height: 180px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,0.1); }
     .global-card-top-row { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 0.5rem; }
     .global-article-checkbox { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .global-card-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 0.5rem; }
 
     @media (min-width: 900px) {
       .main-layout-desktop { display: grid; grid-template-columns: 440px 1fr; gap: 1.5rem; align-items: start; }
@@ -893,6 +896,52 @@
       });
     };
 
+    window.basculerUrgenceGlobal = function(groupIndex, event) {
+      if (event) event.stopPropagation();
+      requireAdmin(() => {
+        const card = globalGridContainer.querySelector(`.global-card[data-group-index="${groupIndex}"]`);
+        const sources = card?._groupData?.sources || [];
+        const cmdIds = Array.from(new Set(sources.map(s => s.cmdId)));
+        if (cmdIds.length === 0) return;
+        const allUrgent = cmdIds.every(id => commandes.find(c => c.id === id)?.urgente);
+        const newVal = !allUrgent;
+        cmdIds.forEach(id => {
+          const item = commandes.find(c => c.id === id);
+          if (item) {
+            const updates = { urgente: newVal };
+            if (newVal) updates.controle = false;
+            db.ref('commandes/' + id).update(updates);
+            item.urgente = newVal;
+            if (newVal) item.controle = false;
+          }
+        });
+        rafraichirAffichageActuel();
+      });
+    };
+
+    window.basculerControleGlobal = function(groupIndex, event) {
+      if (event) event.stopPropagation();
+      requireAdmin(() => {
+        const card = globalGridContainer.querySelector(`.global-card[data-group-index="${groupIndex}"]`);
+        const sources = card?._groupData?.sources || [];
+        const cmdIds = Array.from(new Set(sources.map(s => s.cmdId)));
+        if (cmdIds.length === 0) return;
+        const allControle = cmdIds.every(id => commandes.find(c => c.id === id)?.controle);
+        const newVal = !allControle;
+        cmdIds.forEach(id => {
+          const item = commandes.find(c => c.id === id);
+          if (item) {
+            const updates = { controle: newVal };
+            if (newVal) updates.urgente = false;
+            db.ref('commandes/' + id).update(updates);
+            item.controle = newVal;
+            if (newVal) item.urgente = false;
+          }
+        });
+        rafraichirAffichageActuel();
+      });
+    };
+
     const btnViderHistorique = document.getElementById('btnViderHistorique');
     if (btnViderHistorique) btnViderHistorique.addEventListener('click', () => { dropdownMenu.classList.remove('show'); requireAdmin(() => { if (confirm("Effacer tout ?")) db.ref('commandes').remove(); }); });
 
@@ -1057,15 +1106,26 @@
 
       groupedList.forEach((item, index) => {
         const card = document.createElement('div');
-        card.className = 'global-card';
+        const cmdIds = Array.from(new Set(item.sources.map(s => s.cmdId)));
+        const isUrgent = cmdIds.some(id => commandes.find(c => c.id === id)?.urgente);
+        const isControle = !isUrgent && cmdIds.some(id => commandes.find(c => c.id === id)?.controle);
+        card.className = `global-card ${isUrgent ? 'urgente' : (isControle ? 'controle' : '')}`;
+        card.dataset.groupIndex = index;
         
         const numsArray = Array.from(item.commandesSet);
         const displayNums = numsArray.join(', ') || 'Vrac';
 
+        const adminActionsHtml = estAdmin ? `
+          <div class="global-card-actions">
+            <button type="button" class="btn-status-toggle ${isUrgent ? 'active-urgent' : ''}" onclick="basculerUrgenceGlobal(${index}, event)" ${isControle ? 'style="display:none;"' : ''}>🔴 Urgent</button>
+            <button type="button" class="btn-status-toggle ${isControle ? 'active-controle' : ''}" onclick="basculerControleGlobal(${index}, event)" ${isUrgent ? 'style="display:none;"' : ''}>🔵 Contrôler</button>
+          </div>
+        ` : '';
+
         card.innerHTML = `
           ${item.photo ? `<img src="${item.photo}">` : ''}
           <div class="global-card-top-row">
-            <div style="font-size:0.85rem; font-weight:bold; color:var(--primary); word-break:break-all;">Commandes: ${displayNums}</div>
+            <div style="font-size:0.85rem; font-weight:bold; color:var(--primary); word-break:break-all;">Commandes: ${displayNums} ${isUrgent ? '⚠️' : ''} ${isControle ? '🔍' : ''}</div>
             <input type="checkbox" class="global-article-checkbox" data-group-index="${index}">
           </div>
           ${item.boutique ? `<div style="font-size:0.80rem; color:var(--subtext);">Boutique: ${item.boutique}</div>` : ''}
@@ -1075,6 +1135,7 @@
           <div style="font-size:0.85rem; color:#16a34a; font-weight:bold;">Quantité totale : ${item.quantiteTotale}</div>
           ${item.dateDispo ? `<div style="font-size:0.80rem; color:#d97706;">Dispo: ${item.dateDispo}</div>` : ''}
           ${item.remarqueArticle ? `<div style="font-size:0.80rem; background:rgba(255,107,0,0.1); padding:0.3rem; border-radius:4px;">💬 ${item.remarqueArticle}</div>` : ''}
+          ${adminActionsHtml}
         `;
         card._groupData = item;
         globalGridContainer.appendChild(card);
