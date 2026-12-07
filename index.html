@@ -1055,6 +1055,18 @@
     const btnViderHistorique = document.getElementById('btnViderHistorique');
     if (btnViderHistorique) btnViderHistorique.addEventListener('click', () => { dropdownMenu.classList.remove('show'); requireAdmin(() => { if (confirm("Effacer tout ?")) db.ref('commandes').remove(); }); });
 
+    function articleCorrespondRecherche(art, fStr) {
+      if (!fStr) return true;
+      return (
+        String(art.fournisseur || '').toLowerCase().includes(fStr) ||
+        String(art.ref || '').toLowerCase().includes(fStr) ||
+        String(art.codeBarre || '').toLowerCase().includes(fStr) ||
+        String(art.remarqueArticle || '').toLowerCase().includes(fStr) ||
+        String(art.boutique || '').toLowerCase().includes(fStr) ||
+        String(art.dateDispo || '').toLowerCase().includes(fStr)
+      );
+    }
+
     function getFilteredCommandes(searchFilter = "") {
       const debutVal = dateDebutFiltre ? dateDebutFiltre.value : "";
       const finVal = dateFinFiltre ? dateFinFiltre.value : "";
@@ -1085,14 +1097,7 @@
           const cleanCmdNum = rawCmdNum.replace(/^s-?/i, '');
           const matchNum = rawCmdNum.includes(fStr) || cleanCmdNum.includes(cleanSearchNum);
           const matchBoutique = String(c.boutique || '').toLowerCase().includes(fStr);
-          const matchArt = c.articles?.some(a => 
-            String(a.fournisseur||'').toLowerCase().includes(fStr) || 
-            String(a.ref||'').toLowerCase().includes(fStr) || 
-            String(a.codeBarre||'').toLowerCase().includes(fStr) ||
-            String(a.remarqueArticle||'').toLowerCase().includes(fStr) ||
-            String(a.boutique||'').toLowerCase().includes(fStr) ||
-            String(a.dateDispo||'').toLowerCase().includes(fStr)
-          );
+          const matchArt = c.articles?.some(a => articleCorrespondRecherche(a, fStr));
           if (!matchBoutique && !matchNum && !matchArt) return false;
         }
         return true;
@@ -1168,12 +1173,26 @@
       globalGridContainer.innerHTML = "";
       const liste = getFilteredCommandes(inputRecherche.value);
       const boutiqueFiltreSelect = selectFiltreBoutique ? selectFiltreBoutique.value.trim() : "";
+      const fStr = String(inputRecherche.value || '').toLowerCase().trim();
       let mapArticles = {};
 
       liste.forEach(cmd => {
+        const cleanSearchNum = fStr.replace(/^s-?/i, '');
+        const rawCmdNum = String(cmd.numero || '').toLowerCase().trim();
+        const cleanCmdNum = rawCmdNum.replace(/^s-?/i, '');
+        const matchCmdLevel = fStr && (
+          rawCmdNum.includes(fStr) ||
+          cleanCmdNum.includes(cleanSearchNum) ||
+          String(cmd.boutique || '').toLowerCase().includes(fStr)
+        );
+        const hasMatchingArticle = fStr ? cmd.articles?.some(a => articleCorrespondRecherche(a, fStr)) : false;
+
         cmd.articles?.forEach(art => {
           const artBoutique = String(art.boutique || cmd.boutique || '').trim();
           if (boutiqueFiltreSelect && artBoutique !== boutiqueFiltreSelect) {
+            return;
+          }
+          if (fStr && hasMatchingArticle && !articleCorrespondRecherche(art, fStr) && !matchCmdLevel) {
             return;
           }
 
