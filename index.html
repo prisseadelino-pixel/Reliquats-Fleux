@@ -427,6 +427,32 @@
     let quickGalleryTarget = null;
     let activeModalCmdId = null;
 
+    function normaliserCleFirebase(str) {
+      return String(str || '').trim().replace(/[.#$\/\[\]]/g, "_");
+    }
+
+    function cleCatalogue(ref, fournisseur) {
+      const r = normaliserCleFirebase(ref).toLowerCase();
+      const f = normaliserCleFirebase(fournisseur).toLowerCase();
+      return `REF_${r}__FOURN_${f}`;
+    }
+
+    function trouverEntreeCatalogue(ref, fournisseur) {
+      const rClean = String(ref || '').trim();
+      const fClean = String(fournisseur || '').trim();
+      if (!rClean) return null;
+
+      const cleExacte = cleCatalogue(rClean, fClean);
+      if (catalogueArticles[cleExacte]) return catalogueArticles[cleExacte];
+
+      if (!fClean) {
+        const prefix = `REF_${normaliserCleFirebase(rClean).toLowerCase()}__FOURN_`;
+        const matches = Object.keys(catalogueArticles).filter(k => k.startsWith(prefix));
+        if (matches.length === 1) return catalogueArticles[matches[0]];
+      }
+      return null;
+    }
+
     let adminCallback = null;
     const adminLoginModal = document.getElementById('adminLoginModal');
     const adminPasswordInput = document.getElementById('adminPasswordInput');
@@ -624,10 +650,9 @@
         const data = snapshot.val() || {};
         Object.keys(data).forEach(cle => {
           const item = data[cle];
-          if (item) {
-            if (item.refOriginale) catalogueArticles[item.refOriginale] = item;
-            catalogueArticles[cle] = item;
-            if (cle.startsWith("REF_")) catalogueArticles[cle.replace("REF_", "")] = item;
+          if (item && item.refOriginale) {
+            const k = cleCatalogue(item.refOriginale, item.fournisseur || '');
+            catalogueArticles[k] = item;
           }
         });
       }).catch(() => {});
@@ -674,10 +699,9 @@
               art.photo = comp;
               db.ref(`commandes/${cmd.id}/articles/${target.artIndex}/photo`).set(comp).catch(() => {});
               if (art.ref) {
-                const cleNorm = "REF_" + String(art.ref).trim().replace(/[.#$\/\[\]]/g, "_");
-                catalogueArticles[art.ref] = Object.assign({}, catalogueArticles[art.ref] || {}, { refOriginale: art.ref, photo: comp });
-                catalogueArticles[cleNorm] = Object.assign({}, catalogueArticles[cleNorm] || {}, { refOriginale: art.ref, photo: comp });
-                db.ref('catalogue_photos/' + cleNorm).update({ refOriginale: art.ref, photo: comp }).catch(() => {});
+                const k = cleCatalogue(art.ref, art.fournisseur || '');
+                catalogueArticles[k] = Object.assign({}, catalogueArticles[k] || {}, { refOriginale: art.ref, fournisseur: art.fournisseur || '', photo: comp });
+                db.ref('catalogue_photos/' + k).update({ refOriginale: art.ref, fournisseur: art.fournisseur || '', photo: comp }).catch(() => {});
               }
               rafraichirAffichageActuel();
               if (modal.style.display === "flex" && activeModalCmdId === cmd.id) {
@@ -685,7 +709,6 @@
               }
             } else if (target.type === 'globalGroup') {
               const sources = target.sources || [];
-              const updatedCmdIds = new Set();
               sources.forEach(src => {
                 const cmd = commandes.find(c => c.id === src.cmdId);
                 if (!cmd || !Array.isArray(cmd.articles)) return;
@@ -695,15 +718,13 @@
                   if (matchRef && matchFourn) {
                     art.photo = comp;
                     db.ref(`commandes/${cmd.id}/articles/${idx}/photo`).set(comp).catch(() => {});
-                    updatedCmdIds.add(cmd.id);
                   }
                 });
               });
               if (target.ref) {
-                const cleNorm = "REF_" + String(target.ref).trim().replace(/[.#$\/\[\]]/g, "_");
-                catalogueArticles[target.ref] = Object.assign({}, catalogueArticles[target.ref] || {}, { refOriginale: target.ref, photo: comp });
-                catalogueArticles[cleNorm] = Object.assign({}, catalogueArticles[cleNorm] || {}, { refOriginale: target.ref, photo: comp });
-                db.ref('catalogue_photos/' + cleNorm).update({ refOriginale: target.ref, photo: comp }).catch(() => {});
+                const k = cleCatalogue(target.ref, target.fournisseur || '');
+                catalogueArticles[k] = Object.assign({}, catalogueArticles[k] || {}, { refOriginale: target.ref, fournisseur: target.fournisseur || '', photo: comp });
+                db.ref('catalogue_photos/' + k).update({ refOriginale: target.ref, fournisseur: target.fournisseur || '', photo: comp }).catch(() => {});
               }
               rafraichirAffichageActuel();
             }
@@ -764,18 +785,21 @@
 
       function verifierAutocompletion() {
         const ref = inputRef.value.trim();
+        const fourn = inputFournisseur.value.trim();
         if (!ref) return;
-        const cleNorm = "REF_" + ref.replace(/[.#$\/\[\]]/g, "_");
-        let item = catalogueArticles[ref] || catalogueArticles[cleNorm];
-        if (item && item.photo && !photoData) { photoData = item.photo; photoPreview.src = photoData; previewWrapper.style.display = 'block'; }
-        if (item && item.fournisseur && !inputFournisseur.value.trim()) inputFournisseur.value = item.fournisseur;
-        if (item && item.codeBarre && !inputBarcode.value.trim()) inputBarcode.value = item.codeBarre;
-        if (item && item.quantite !== undefined && inputQte.value == "1") inputQte.value = item.quantite;
-        if (item && item.dateDispo && !inputDateDispo.value.trim()) inputDateDispo.value = item.dateDispo;
-        if (item && item.remarqueArticle && !inputArtRemarque.value.trim()) inputArtRemarque.value = item.remarqueArticle;
+        const item = trouverEntreeCatalogue(ref, fourn);
+        if (!item) return;
+        if (item.photo && !photoData) { photoData = item.photo; photoPreview.src = photoData; previewWrapper.style.display = 'block'; }
+        if (item.fournisseur && !inputFournisseur.value.trim()) inputFournisseur.value = item.fournisseur;
+        if (item.codeBarre && !inputBarcode.value.trim()) inputBarcode.value = item.codeBarre;
+        if (item.quantite !== undefined && inputQte.value == "1") inputQte.value = item.quantite;
+        if (item.dateDispo && !inputDateDispo.value.trim()) inputDateDispo.value = item.dateDispo;
+        if (item.remarqueArticle && !inputArtRemarque.value.trim()) inputArtRemarque.value = item.remarqueArticle;
       }
       inputRef.addEventListener('input', verifierAutocompletion);
       inputRef.addEventListener('blur', verifierAutocompletion);
+      inputFournisseur.addEventListener('input', verifierAutocompletion);
+      inputFournisseur.addEventListener('blur', verifierAutocompletion);
 
       bloc.querySelector('.btn-galerie').addEventListener('click', () => bloc.querySelector('.fileGallery').click());
       bloc.querySelector('.btn-photo-directe').addEventListener('click', () => bloc.querySelector('.fileCamera').click());
@@ -788,9 +812,14 @@
             compresserImage(event.target.result, (comp) => {
               photoData = comp; photoPreview.src = photoData; previewWrapper.style.display = 'block';
               const ref = inputRef.value.trim();
+              const fourn = inputFournisseur.value.trim();
               if (ref) {
-                db.ref('catalogue_photos/REF_' + ref.replace(/[.#$\/\[\]]/g, "_")).update({
-                  refOriginale: ref, photo: photoData, fournisseur: inputFournisseur.value.trim(), codeBarre: inputBarcode.value.trim(), quantite: Number(inputQte.value) || 1, dateDispo: inputDateDispo.value.trim(), remarqueArticle: inputArtRemarque.value.trim()
+                const k = cleCatalogue(ref, fourn);
+                catalogueArticles[k] = {
+                  refOriginale: ref, fournisseur: fourn, photo: photoData, codeBarre: inputBarcode.value.trim(), quantite: Number(inputQte.value) || 1, dateDispo: inputDateDispo.value.trim(), remarqueArticle: inputArtRemarque.value.trim()
+                };
+                db.ref('catalogue_photos/' + k).update({
+                  refOriginale: ref, fournisseur: fourn, photo: photoData, codeBarre: inputBarcode.value.trim(), quantite: Number(inputQte.value) || 1, dateDispo: inputDateDispo.value.trim(), remarqueArticle: inputArtRemarque.value.trim()
                 }).catch(() => {});
               }
             });
@@ -1381,10 +1410,8 @@
 
             let photoAuto = "";
             const cleanRefKey = refCSV.trim();
-            const cleNorm = "REF_" + cleanRefKey.replace(/[.#$\/\[\]]/g, "_");
-            if (catalogueArticles[cleanRefKey]?.photo) photoAuto = catalogueArticles[cleanRefKey].photo;
-            else if (catalogueArticles[cleNorm]?.photo) photoAuto = catalogueArticles[cleNorm].photo;
-            else if (eanCSV && catalogueArticles[eanCSV]?.photo) photoAuto = catalogueArticles[eanCSV].photo;
+            const catItem = trouverEntreeCatalogue(cleanRefKey, fournisseurCSV);
+            if (catItem?.photo) photoAuto = catItem.photo;
             if (photoAuto) photoLinkedCount++;
 
             if (!groupCommandes[numeroClean]) {
@@ -1392,7 +1419,7 @@
             }
             if (!groupCommandes[numeroClean].articles) groupCommandes.articles = [];
 
-            const existingArtIndex = groupCommandes[numeroClean].articles.findIndex(a => String(a.ref).trim() === cleanRefKey);
+            const existingArtIndex = groupCommandes[numeroClean].articles.findIndex(a => String(a.ref).trim() === cleanRefKey && String(a.fournisseur || '').trim() === fournisseurCSV);
             if (existingArtIndex === -1) {
               groupCommandes[numeroClean].articles.push({ 
                 photo: photoAuto, fournisseur: fournisseurCSV, ref: cleanRefKey, codeBarre: eanCSV, quantite: qteCSV, dateDispo: "", remarqueArticle: designationCSV, boutique: boutiqueCSV 
