@@ -1171,7 +1171,12 @@
 
     function afficherVueGlobale() {
       globalGridContainer.innerHTML = "";
-      const liste = getFilteredCommandes(inputRecherche.value);
+      let liste = getFilteredCommandes(inputRecherche.value);
+      const checkedBoxes = document.querySelectorAll('.commande-select-checkbox:checked');
+      if (checkedBoxes.length > 0) {
+        const selectedIds = new Set(Array.from(checkedBoxes).map(cb => Number(cb.getAttribute('data-id'))));
+        liste = liste.filter(c => selectedIds.has(Number(c.id)));
+      }
       const boutiqueFiltreSelect = selectFiltreBoutique ? selectFiltreBoutique.value.trim() : "";
       const fStr = String(inputRecherche.value || '').toLowerCase().trim();
       let mapArticles = {};
