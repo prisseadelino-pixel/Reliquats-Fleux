@@ -320,8 +320,8 @@
           </div>
         </section>
 
-        <!-- Bloc-notes / Mémos -->
-        <section class="card" id="sectionBlocNotes">
+        <!-- Bloc-notes / Mémos (visible uniquement en mode admin) -->
+        <section class="card" id="sectionBlocNotes" style="display: none;">
           <div class="notepad-header">
             <h2 class="notepad-title">📝 Bloc-notes &amp; Mémos</h2>
             <button type="button" class="btn-clear-note" id="btnEffacerBlocNotes" title="Vider le bloc-notes">🗑️ Vider</button>
@@ -578,6 +578,7 @@
         document.getElementById('adminMenuOptions').style.display = "block";
         document.getElementById('adminExportOptions').style.display = "flex";
         document.getElementById('sectionPreparation').style.display = "block";
+        document.getElementById('sectionBlocNotes').style.display = "block";
         if (adminCallback) { const cb = adminCallback; adminCallback = null; cb(true); }
       } else {
         alert("❌ Code incorrect !");
@@ -629,6 +630,7 @@
             if (succ) { 
               alert("✅ Mode Admin ON"); 
               document.getElementById('sectionPreparation').style.display = "block";
+              document.getElementById('sectionBlocNotes').style.display = "block";
               document.getElementById('adminExportOptions').style.display = "flex";
               rafraichirAffichageActuel();
               if (modal.style.display === "flex" && activeModalCmdId !== null) {
@@ -644,6 +646,7 @@
           document.getElementById('adminMenuOptions').style.display = "none";
           document.getElementById('adminExportOptions').style.display = "none";
           document.getElementById('sectionPreparation').style.display = "none";
+          document.getElementById('sectionBlocNotes').style.display = "none";
           alert("🔒 Mode Admin OFF");
           rafraichirAffichageActuel();
           if (modal.style.display === "flex" && activeModalCmdId !== null) {
