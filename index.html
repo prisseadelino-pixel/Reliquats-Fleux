@@ -614,7 +614,23 @@
       cmd.date = String(cmd.date || '').trim();
       cmd.urgente = Boolean(cmd.urgente);
       cmd.controle = Boolean(cmd.controle);
+      if (Array.isArray(cmd.articles)) {
+        cmd.articles.forEach(a => {
+          if (a) {
+            a.urgente = Boolean(a.urgente);
+            a.controle = Boolean(a.controle);
+          }
+        });
+      }
       return cmd;
+    }
+
+    function commandeEstUrgente(cmd) {
+      return Boolean(cmd?.urgente) || Boolean(cmd?.articles?.some(a => a && a.urgente));
+    }
+
+    function commandeEstControle(cmd) {
+      return !commandeEstUrgente(cmd) && (Boolean(cmd?.controle) || Boolean(cmd?.articles?.some(a => a && a.controle)));
     }
 
     function mettreAJourListeBoutiques() {
@@ -746,6 +762,8 @@
       const dateDispoInit = dataArticle?.dateDispo || "";
       const remArticleInit = dataArticle?.remarqueArticle || "";
       const boutiqueArtInit = dataArticle?.boutique || "";
+      const urgenteInit = Boolean(dataArticle?.urgente);
+      const controleInit = Boolean(dataArticle?.controle);
 
       bloc.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
@@ -833,7 +851,7 @@
       bloc.querySelector('.btn-retirer-article').addEventListener('click', () => { bloc.remove(); mettreAJourIndiceArticles(); });
 
       bloc.getArticleData = () => ({
-        photo: photoData, fournisseur: inputFournisseur.value.trim(), ref: inputRef.value.trim(), codeBarre: inputBarcode.value.trim(), quantite: Number(inputQte.value) || 1, dateDispo: inputDateDispo.value.trim(), remarqueArticle: inputArtRemarque.value.trim(), boutique: inputArtBoutique.value.trim()
+        photo: photoData, fournisseur: inputFournisseur.value.trim(), ref: inputRef.value.trim(), codeBarre: inputBarcode.value.trim(), quantite: Number(inputQte.value) || 1, dateDispo: inputDateDispo.value.trim(), remarqueArticle: inputArtRemarque.value.trim(), boutique: inputArtBoutique.value.trim(), urgente: urgenteInit, controle: controleInit
       });
 
       articlesContainer.appendChild(bloc);
@@ -894,10 +912,14 @@
 
     function trierEtAfficherGalerie() {
       commandes.sort((a, b) => {
-        if (a.urgente && !b.urgente) return -1;
-        if (!a.urgente && b.urgente) return 1;
-        if (a.controle && !b.controle) return -1;
-        if (!a.controle && b.controle) return 1;
+        const aUrg = commandeEstUrgente(a);
+        const bUrg = commandeEstUrgente(b);
+        if (aUrg && !bUrg) return -1;
+        if (!aUrg && bUrg) return 1;
+        const aCtrl = commandeEstControle(a);
+        const bCtrl = commandeEstControle(b);
+        if (aCtrl && !bCtrl) return -1;
+        if (!aCtrl && bCtrl) return 1;
 
         const timeA = convertirDateEnTimestamp(a.date) || Number(a.id) || 0;
         const timeB = convertirDateEnTimestamp(b.date) || Number(b.id) || 0;
@@ -1010,19 +1032,24 @@
       if (event) event.stopPropagation();
       requireAdmin(() => {
         const card = globalGridContainer.querySelector(`.global-card[data-group-index="${groupIndex}"]`);
-        const sources = card?._groupData?.sources || [];
-        const cmdIds = Array.from(new Set(sources.map(s => s.cmdId)));
-        if (cmdIds.length === 0) return;
-        const allUrgent = cmdIds.every(id => commandes.find(c => c.id === id)?.urgente);
+        const groupData = card?._groupData;
+        const sources = groupData?.sources || [];
+        if (sources.length === 0) return;
+        const allUrgent = sources.every(s => {
+          const cmd = commandes.find(c => c.id === s.cmdId);
+          const art = cmd?.articles?.[s.artIndex];
+          return Boolean(cmd?.urgente || art?.urgente);
+        });
         const newVal = !allUrgent;
-        cmdIds.forEach(id => {
-          const item = commandes.find(c => c.id === id);
-          if (item) {
+        sources.forEach(s => {
+          const cmd = commandes.find(c => c.id === s.cmdId);
+          const art = cmd?.articles?.[s.artIndex];
+          if (cmd && art) {
             const updates = { urgente: newVal };
             if (newVal) updates.controle = false;
-            db.ref('commandes/' + id).update(updates);
-            item.urgente = newVal;
-            if (newVal) item.controle = false;
+            db.ref(`commandes/${cmd.id}/articles/${s.artIndex}`).update(updates);
+            art.urgente = newVal;
+            if (newVal) art.controle = false;
           }
         });
         rafraichirAffichageActuel();
@@ -1033,19 +1060,24 @@
       if (event) event.stopPropagation();
       requireAdmin(() => {
         const card = globalGridContainer.querySelector(`.global-card[data-group-index="${groupIndex}"]`);
-        const sources = card?._groupData?.sources || [];
-        const cmdIds = Array.from(new Set(sources.map(s => s.cmdId)));
-        if (cmdIds.length === 0) return;
-        const allControle = cmdIds.every(id => commandes.find(c => c.id === id)?.controle);
+        const groupData = card?._groupData;
+        const sources = groupData?.sources || [];
+        if (sources.length === 0) return;
+        const allControle = sources.every(s => {
+          const cmd = commandes.find(c => c.id === s.cmdId);
+          const art = cmd?.articles?.[s.artIndex];
+          return Boolean(cmd?.controle || art?.controle);
+        });
         const newVal = !allControle;
-        cmdIds.forEach(id => {
-          const item = commandes.find(c => c.id === id);
-          if (item) {
+        sources.forEach(s => {
+          const cmd = commandes.find(c => c.id === s.cmdId);
+          const art = cmd?.articles?.[s.artIndex];
+          if (cmd && art) {
             const updates = { controle: newVal };
             if (newVal) updates.urgente = false;
-            db.ref('commandes/' + id).update(updates);
-            item.controle = newVal;
-            if (newVal) item.urgente = false;
+            db.ref(`commandes/${cmd.id}/articles/${s.artIndex}`).update(updates);
+            art.controle = newVal;
+            if (newVal) art.urgente = false;
           }
         });
         rafraichirAffichageActuel();
@@ -1112,7 +1144,9 @@
       
       liste.forEach(cmd => {
         const item = document.createElement('div');
-        let cssClass = cmd.urgente ? 'urgente' : (cmd.controle ? 'controle' : '');
+        const isUrgent = commandeEstUrgente(cmd);
+        const isControle = commandeEstControle(cmd);
+        let cssClass = isUrgent ? 'urgente' : (isControle ? 'controle' : '');
         item.className = `commande-item-compact ${cssClass}`;
         item.setAttribute('draggable', 'true');
         item.dataset.id = cmd.id;
@@ -1145,7 +1179,7 @@
             <span class="drag-handle" title="Glisser pour réorganiser">☰</span>
             <div class="commande-main-btn" onclick='ouvrirModal(${JSON.stringify(cmd).replace(/'/g, "&#39;")})'>
               <div style="min-width: 0; flex: 1;">
-                <div class="commande-num-badge">${displayBoutique}N°&nbsp;${displayNum} ${cmd.urgente ? '⚠️' : ''} ${cmd.controle ? '🔍' : ''}</div>
+                <div class="commande-num-badge">${displayBoutique}N°&nbsp;${displayNum} ${isUrgent ? '⚠️' : ''} ${isControle ? '🔍' : ''}</div>
                 <div class="commande-date-compact">${cmd.date || ''}</div>
               </div>
             </div>
@@ -1192,7 +1226,7 @@
         );
         const hasMatchingArticle = fStr ? cmd.articles?.some(a => articleCorrespondRecherche(a, fStr)) : false;
 
-        cmd.articles?.forEach(art => {
+        cmd.articles?.forEach((art, artIdx) => {
           const artBoutique = String(art.boutique || cmd.boutique || '').trim();
           if (boutiqueFiltreSelect && artBoutique !== boutiqueFiltreSelect) {
             return;
@@ -1219,12 +1253,12 @@
               boutique: artBoutique,
               quantiteTotale: Number(art.quantite) || 1,
               commandesSet: new Set(numClean ? [numClean] : []),
-              sources: [{ cmdId: cmd.id, articleRef: art.ref }]
+              sources: [{ cmdId: cmd.id, artIndex: artIdx, articleRef: art.ref }]
             };
           } else {
             mapArticles[key].quantiteTotale += Number(art.quantite) || 1;
             if (numClean) mapArticles[key].commandesSet.add(numClean);
-            mapArticles[key].sources.push({ cmdId: cmd.id, articleRef: art.ref });
+            mapArticles[key].sources.push({ cmdId: cmd.id, artIndex: artIdx, articleRef: art.ref });
             if (!mapArticles[key].photo && art.photo) mapArticles[key].photo = art.photo;
             if (!mapArticles[key].dateDispo && art.dateDispo) mapArticles[key].dateDispo = art.dateDispo;
             if (!mapArticles[key].remarqueArticle && art.remarqueArticle) mapArticles[key].remarqueArticle = art.remarqueArticle;
@@ -1240,9 +1274,16 @@
 
       groupedList.forEach((item, index) => {
         const card = document.createElement('div');
-        const cmdIds = Array.from(new Set(item.sources.map(s => s.cmdId)));
-        const isUrgent = cmdIds.some(id => commandes.find(c => c.id === id)?.urgente);
-        const isControle = !isUrgent && cmdIds.some(id => commandes.find(c => c.id === id)?.controle);
+        const isUrgent = item.sources.some(s => {
+          const cmd = commandes.find(c => c.id === s.cmdId);
+          const art = cmd?.articles?.[s.artIndex];
+          return Boolean(cmd?.urgente || art?.urgente);
+        });
+        const isControle = !isUrgent && item.sources.some(s => {
+          const cmd = commandes.find(c => c.id === s.cmdId);
+          const art = cmd?.articles?.[s.artIndex];
+          return Boolean(cmd?.controle || art?.controle);
+        });
         card.className = `global-card ${isUrgent ? 'urgente' : (isControle ? 'controle' : '')}`;
         card.dataset.groupIndex = index;
         
