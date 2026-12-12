@@ -85,6 +85,13 @@
     button.btn-main { background-color: var(--primary); color: white; border: none; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 1rem; }
     button.btn-secondary { background-color: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; }
 
+    /* --- Bloc-notes / Mémos --- */
+    .notepad-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap; }
+    .notepad-title { font-size: 1.05rem; color: var(--primary); font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+    .notepad-textarea { min-height: 150px; resize: vertical; line-height: 1.45; font-size: 0.95rem; background: var(--input-bg); }
+    .notepad-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--subtext); }
+    .btn-clear-note { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.35); color: #f43f5e; padding: 0.3rem 0.65rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+
     /* --- Filtres par période parfaitement adaptés mobile --- */
     .export-filter-container { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; background: var(--container-bg); padding: 0.85rem; border-radius: 10px; border: 1px solid var(--border); }
     .export-filter-label { font-size: 0.85rem; font-weight: 700; color: var(--subtext); }
@@ -312,6 +319,19 @@
             <button class="btn-secondary" id="btnAnnulerEdit" type="button" style="display:none; width:auto;">Annuler</button>
           </div>
         </section>
+
+        <!-- Bloc-notes / Mémos -->
+        <section class="card" id="sectionBlocNotes">
+          <div class="notepad-header">
+            <h2 class="notepad-title">📝 Bloc-notes &amp; Mémos</h2>
+            <button type="button" class="btn-clear-note" id="btnEffacerBlocNotes" title="Vider le bloc-notes">🗑️ Vider</button>
+          </div>
+          <textarea id="blocNotesTextarea" class="notepad-textarea" placeholder="Écris ici tes commentaires, rappels, infos fournisseurs ou mémos..."></textarea>
+          <div class="notepad-footer">
+            <span id="blocNotesStatus">Enregistrement auto actif</span>
+            <span id="blocNotesCount">0 caractère</span>
+          </div>
+        </section>
       </div>
 
       <div class="column-right">
@@ -429,6 +449,73 @@
     let vueGlobaleActive = false;
     let quickGalleryTarget = null;
     let activeModalCmdId = null;
+
+    const blocNotesTextarea = document.getElementById('blocNotesTextarea');
+    const blocNotesStatus = document.getElementById('blocNotesStatus');
+    const blocNotesCount = document.getElementById('blocNotesCount');
+    const btnEffacerBlocNotes = document.getElementById('btnEffacerBlocNotes');
+    let saveNoteTimeout = null;
+    let isSyncingNoteFromCloud = false;
+
+    function mettreAJourCompteurBlocNotes() {
+      if (!blocNotesTextarea || !blocNotesCount) return;
+      const len = blocNotesTextarea.value.length;
+      blocNotesCount.textContent = `${len} caractère${len > 1 ? 's' : ''}`;
+    }
+
+    function sauvegarderBlocNotes(texte) {
+      try { localStorage.setItem('reliquats_bloc_notes', texte); } catch(e) {}
+      if (blocNotesStatus) blocNotesStatus.textContent = "Enregistrement...";
+      db.ref('bloc_notes_reliquats').set(texte).then(() => {
+        if (blocNotesStatus) blocNotesStatus.textContent = "Enregistré";
+      }).catch(() => {
+        if (blocNotesStatus) blocNotesStatus.textContent = "Enregistré en local";
+      });
+    }
+
+    if (blocNotesTextarea) {
+      try {
+        const localNote = localStorage.getItem('reliquats_bloc_notes');
+        if (localNote !== null) blocNotesTextarea.value = localNote;
+      } catch(e) {}
+      mettreAJourCompteurBlocNotes();
+
+      db.ref('bloc_notes_reliquats').on('value', (snapshot) => {
+        const val = snapshot.val();
+        if (val !== null && val !== undefined) {
+          const remoteText = String(val);
+          if (remoteText !== blocNotesTextarea.value) {
+            isSyncingNoteFromCloud = true;
+            blocNotesTextarea.value = remoteText;
+            try { localStorage.setItem('reliquats_bloc_notes', remoteText); } catch(e) {}
+            mettreAJourCompteurBlocNotes();
+            if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
+            isSyncingNoteFromCloud = false;
+          }
+        }
+      });
+
+      blocNotesTextarea.addEventListener('input', () => {
+        if (isSyncingNoteFromCloud) return;
+        mettreAJourCompteurBlocNotes();
+        if (blocNotesStatus) blocNotesStatus.textContent = "Modification en cours...";
+        clearTimeout(saveNoteTimeout);
+        saveNoteTimeout = setTimeout(() => {
+          sauvegarderBlocNotes(blocNotesTextarea.value);
+        }, 350);
+      });
+    }
+
+    if (btnEffacerBlocNotes && blocNotesTextarea) {
+      btnEffacerBlocNotes.addEventListener('click', () => {
+        if (!blocNotesTextarea.value.trim()) return;
+        if (confirm("Vider le contenu du bloc-notes ?")) {
+          blocNotesTextarea.value = "";
+          mettreAJourCompteurBlocNotes();
+          sauvegarderBlocNotes("");
+        }
+      });
+    }
 
     function normaliserCleFirebase(str) {
       return String(str || '').trim().replace(/[.#$\/\[\]]/g, "_");
