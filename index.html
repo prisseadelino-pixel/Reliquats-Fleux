@@ -201,6 +201,8 @@
       position: relative; 
     }
 
+    .modal-photo-box.urgente { border: 2px solid #f43f5e; background: rgba(244, 63, 94, 0.08); }
+    .modal-photo-box.controle { border: 2px solid #0284c7; background: rgba(2, 132, 199, 0.08); }
     .modal-photo-box.autre-boutique { border: 2px solid #f43f5e; background: rgba(244, 63, 94, 0.08); }
     .modal-photo-box img { max-height: 42vh; border-radius: 8px; background: rgba(0,0,0,0.1); width: 100%; object-fit: contain; }
     .modal-ref-group { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 100%; }
@@ -211,6 +213,7 @@
     .modal-qty-badge { background-color: #16a34a; color: #ffffff; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.85rem; }
     .modal-dispo-badge { background-color: #d97706; color: #ffffff; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.85rem; }
     .modal-article-remarque-box { background: rgba(255, 107, 0, 0.15); color: var(--text); padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-align: center; border: 1px dashed var(--primary); width: 100%; word-break: break-word; }
+    .modal-article-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; width: 100%; border-top: 1px solid var(--border); padding-top: 0.5rem; margin-top: 0.2rem; }
     .modal-close { position: fixed; top: 15px; right: 15px; color: white; font-size: 1.8rem; font-weight: bold; cursor: pointer; z-index: 1010; background: rgba(0,0,0,0.5); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
 
     #print-area { display: none; }
@@ -660,6 +663,10 @@
         }
         mettreAJourListeBoutiques();
         rafraichirAffichageActuel();
+        if (modal.style.display === "flex" && activeModalCmdId !== null) {
+          const updatedCmd = commandes.find(c => c.id === activeModalCmdId);
+          if (updatedCmd) ouvrirModal(updatedCmd);
+        }
       });
 
       db.ref('catalogue_photos').once('value').then((snapshot) => {
@@ -1028,6 +1035,44 @@
       });
     };
 
+    window.basculerUrgenceArticle = function(cmdId, artIndex, event) {
+      if (event) event.stopPropagation();
+      requireAdmin(() => {
+        const cmd = commandes.find(c => c.id === cmdId);
+        const art = cmd?.articles?.[artIndex];
+        if (!cmd || !art) return;
+        const newVal = !art.urgente;
+        const updates = { urgente: newVal };
+        if (newVal) updates.controle = false;
+        db.ref(`commandes/${cmd.id}/articles/${artIndex}`).update(updates).catch(() => {});
+        art.urgente = newVal;
+        if (newVal) art.controle = false;
+        rafraichirAffichageActuel();
+        if (modal.style.display === "flex" && activeModalCmdId === cmd.id) {
+          ouvrirModal(cmd);
+        }
+      });
+    };
+
+    window.basculerControleArticle = function(cmdId, artIndex, event) {
+      if (event) event.stopPropagation();
+      requireAdmin(() => {
+        const cmd = commandes.find(c => c.id === cmdId);
+        const art = cmd?.articles?.[artIndex];
+        if (!cmd || !art) return;
+        const newVal = !art.controle;
+        const updates = { controle: newVal };
+        if (newVal) updates.urgente = false;
+        db.ref(`commandes/${cmd.id}/articles/${artIndex}`).update(updates).catch(() => {});
+        art.controle = newVal;
+        if (newVal) art.urgente = false;
+        rafraichirAffichageActuel();
+        if (modal.style.display === "flex" && activeModalCmdId === cmd.id) {
+          ouvrirModal(cmd);
+        }
+      });
+    };
+
     window.basculerUrgenceGlobal = function(groupIndex, event) {
       if (event) event.stopPropagation();
       requireAdmin(() => {
@@ -1038,7 +1083,7 @@
         const allUrgent = sources.every(s => {
           const cmd = commandes.find(c => c.id === s.cmdId);
           const art = cmd?.articles?.[s.artIndex];
-          return Boolean(cmd?.urgente || art?.urgente);
+          return Boolean(art?.urgente);
         });
         const newVal = !allUrgent;
         sources.forEach(s => {
@@ -1066,7 +1111,7 @@
         const allControle = sources.every(s => {
           const cmd = commandes.find(c => c.id === s.cmdId);
           const art = cmd?.articles?.[s.artIndex];
-          return Boolean(cmd?.controle || art?.controle);
+          return Boolean(art?.controle);
         });
         const newVal = !allControle;
         sources.forEach(s => {
@@ -1277,12 +1322,12 @@
         const isUrgent = item.sources.some(s => {
           const cmd = commandes.find(c => c.id === s.cmdId);
           const art = cmd?.articles?.[s.artIndex];
-          return Boolean(cmd?.urgente || art?.urgente);
+          return Boolean(art?.urgente);
         });
         const isControle = !isUrgent && item.sources.some(s => {
           const cmd = commandes.find(c => c.id === s.cmdId);
           const art = cmd?.articles?.[s.artIndex];
-          return Boolean(cmd?.controle || art?.controle);
+          return Boolean(art?.controle);
         });
         card.className = `global-card ${isUrgent ? 'urgente' : (isControle ? 'controle' : '')}`;
         card.dataset.groupIndex = index;
@@ -1393,22 +1438,28 @@
       modalImagesRow.innerHTML = "";
 
       cmd.articles?.forEach((art, artIdx) => {
+        const artUrgent = Boolean(art.urgente);
+        const artControle = !artUrgent && Boolean(art.controle);
         const box = document.createElement('div'); 
-        box.className = `modal-photo-box`;
-        const adminGalleryBtn = estAdmin ? `
-          <button type="button" class="btn-quick-gallery" onclick='declencherGalerieProduit(${JSON.stringify({ type: "modalArticle", cmdId: cmd.id, artIndex: artIdx }).replace(/'/g, "&#39;")}, event)' title="Ajouter une photo depuis la galerie">📁 Galerie</button>
+        box.className = `modal-photo-box ${artUrgent ? 'urgente' : (artControle ? 'controle' : '')}`;
+        const adminArticleControls = estAdmin ? `
+          <div class="modal-article-actions">
+            <button type="button" class="btn-status-toggle ${art.urgente ? 'active-urgent' : ''}" onclick="basculerUrgenceArticle(${cmd.id}, ${artIdx}, event)" ${art.controle ? 'style="display:none;"' : ''}>🔴 Urgent</button>
+            <button type="button" class="btn-status-toggle ${art.controle ? 'active-controle' : ''}" onclick="basculerControleArticle(${cmd.id}, ${artIdx}, event)" ${art.urgente ? 'style="display:none;"' : ''}>🔵 Contrôler</button>
+            <button type="button" class="btn-quick-gallery" onclick='declencherGalerieProduit(${JSON.stringify({ type: "modalArticle", cmdId: cmd.id, artIndex: artIdx }).replace(/'/g, "&#39;")}, event)' title="Ajouter une photo depuis la galerie">📁 Galerie</button>
+          </div>
         ` : '';
         box.innerHTML = `
           ${art.photo ? `<img src="${art.photo}">` : ''}
           ${art.fournisseur ? `<div class="modal-fournisseur-badge">Fournisseur: ${art.fournisseur}</div>` : ''}
-          ${art.ref ? `<div class="modal-ref-badge">Réf: ${art.ref}</div>` : ''}
+          ${art.ref ? `<div class="modal-ref-badge">Réf: ${art.ref} ${artUrgent ? '⚠️' : ''} ${artControle ? '🔍' : ''}</div>` : ''}
           <div style="display:flex;gap:0.4rem;flex-wrap:wrap;justify-content:center;">
             ${art.codeBarre ? `<span class="modal-barcode-badge">EAN: ${art.codeBarre}</span>` : ''}
             <span class="modal-qty-badge">Qte: ${art.quantite||1}</span>
           </div>
           ${art.dateDispo ? `<div class="modal-dispo-badge">📅 Dispo: ${art.dateDispo}</div>` : ''}
           ${art.remarqueArticle ? `<div class="modal-article-remarque-box">💬 ${art.remarqueArticle}</div>` : ''}
-          ${adminGalleryBtn}
+          ${adminArticleControls}
         `;
         modalImagesRow.appendChild(box);
       });
