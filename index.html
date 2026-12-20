@@ -1756,6 +1756,78 @@
       });
     }
 
+    function echapperCSV(val) {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    const btnExportSheets = document.getElementById('btnExportSheets');
+    if (btnExportSheets) {
+      btnExportSheets.addEventListener('click', () => {
+        requireAdmin(() => {
+          const checked = document.querySelectorAll('.commande-select-checkbox:checked');
+          const boutiqueFiltreSelect = selectFiltreBoutique ? selectFiltreBoutique.value.trim() : "";
+          let list = checked.length > 0
+            ? commandes.filter(c => Array.from(checked).map(cb => Number(cb.getAttribute('data-id'))).includes(c.id))
+            : getFilteredCommandes(inputRecherche.value);
+
+          if (boutiqueFiltreSelect && checked.length > 0) {
+            list = list.filter(c => {
+              const matchCmdBoutique = String(c.boutique || '').trim() === boutiqueFiltreSelect;
+              const matchArtBoutique = c.articles?.some(a => String(a.boutique || '').trim() === boutiqueFiltreSelect);
+              return matchCmdBoutique || matchArtBoutique;
+            });
+          }
+
+          const lignes = [[
+            'Date', 'N° Commande', 'Fournisseur', 'EAN', 'Référence',
+            'Désignation / Remarque', 'Quantité', 'Boutique', 'Date Dispo', 'Statut'
+          ]];
+
+          list.forEach(cmd => {
+            const numCmd = String(cmd.numero || '').trim();
+            const statutCmd = cmd.urgente ? 'Urgent' : (cmd.controle ? 'À contrôler' : '');
+            const articles = Array.isArray(cmd.articles) && cmd.articles.length > 0 ? cmd.articles : [{}];
+
+            articles.forEach(art => {
+              const bArt = String(art.boutique || cmd.boutique || '').trim();
+              if (boutiqueFiltreSelect && bArt !== boutiqueFiltreSelect) return;
+              const statutArt = art.urgente ? 'Urgent' : (art.controle ? 'À contrôler' : statutCmd);
+              lignes.push([
+                cmd.date || '',
+                numCmd,
+                art.fournisseur || '',
+                art.codeBarre || '',
+                art.ref || '',
+                art.remarqueArticle || '',
+                Number(art.quantite) || 1,
+                bArt,
+                art.dateDispo || '',
+                statutArt
+              ]);
+            });
+          });
+
+          if (lignes.length <= 1) {
+            alert("Rien à exporter.");
+            return;
+          }
+
+          const csvContent = '\uFEFF' + lignes.map(r => r.map(echapperCSV).join(';')).join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateJour = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `reliquats-fleux-${dateJour}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+      });
+    }
+
     const btnExportPDF = document.getElementById('btnExportPDF');
     if (btnExportPDF) {
       btnExportPDF.addEventListener('click', () => {
