@@ -1717,7 +1717,7 @@
             const dateCSV = formaterDateExcel(parts[0]);
             let numeroClean = String(parts[1] || 'VRAC').replace(/^N°\s*/i, '').trim();
             const fournisseurCSV = String(parts[2] || '').trim();
-            const eanCSV = String(parts[3] || '').trim();
+            const eanCSV = String(parts[3] || '').trim().replace(/^="?|"?$/g, '');
             const refCSV = String(parts[4] || '').trim();
             const designationCSV = String(parts[5] || '').trim();
             const qteRaw = parts[6];
@@ -1756,8 +1756,11 @@
       });
     }
 
-    function echapperCSV(val) {
+    function echapperCSV(val, forceTextExcel = false) {
       const s = String(val ?? '').replace(/"/g, '""');
+      if (forceTextExcel && s !== '') {
+        return `"=""${s}"""`;
+      }
       return `"${s}"`;
     }
 
@@ -1780,8 +1783,16 @@
           }
 
           const lignes = [[
-            'Date', 'N° Commande', 'Fournisseur', 'EAN', 'Référence',
-            'Désignation / Remarque', 'Quantité', 'Boutique', 'Date Dispo', 'Statut'
+            echapperCSV('Date'),
+            echapperCSV('N° Commande'),
+            echapperCSV('Fournisseur'),
+            echapperCSV('EAN'),
+            echapperCSV('Référence'),
+            echapperCSV('Désignation / Remarque'),
+            echapperCSV('Quantité'),
+            echapperCSV('Boutique'),
+            echapperCSV('Date Dispo'),
+            echapperCSV('Statut')
           ]];
 
           list.forEach(cmd => {
@@ -1794,16 +1805,16 @@
               if (boutiqueFiltreSelect && bArt !== boutiqueFiltreSelect) return;
               const statutArt = art.urgente ? 'Urgent' : (art.controle ? 'À contrôler' : statutCmd);
               lignes.push([
-                cmd.date || '',
-                numCmd,
-                art.fournisseur || '',
-                art.codeBarre || '',
-                art.ref || '',
-                art.remarqueArticle || '',
-                Number(art.quantite) || 1,
-                bArt,
-                art.dateDispo || '',
-                statutArt
+                echapperCSV(cmd.date || ''),
+                echapperCSV(numCmd),
+                echapperCSV(art.fournisseur || ''),
+                echapperCSV(art.codeBarre || '', true),
+                echapperCSV(art.ref || ''),
+                echapperCSV(art.remarqueArticle || ''),
+                echapperCSV(Number(art.quantite) || 1),
+                echapperCSV(bArt),
+                echapperCSV(art.dateDispo || ''),
+                echapperCSV(statutArt)
               ]);
             });
           });
@@ -1813,7 +1824,7 @@
             return;
           }
 
-          const csvContent = '\uFEFF' + lignes.map(r => r.map(echapperCSV).join(';')).join('\r\n');
+          const csvContent = '\uFEFF' + lignes.map(r => r.join(';')).join('\r\n');
           const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
