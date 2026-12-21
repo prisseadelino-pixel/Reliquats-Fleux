@@ -266,6 +266,7 @@
           <button class="dropdown-item" id="btnToggleAdmin" type="button">🔒 Mode Admin : OFF</button>
           
           <div id="adminMenuOptions" style="display: none;">
+            <button class="dropdown-item" id="btnEnregistrerPhotosFirebase" type="button">🖼️ Enregistrer les photos fleux.com dans Firebase</button>
             <button class="dropdown-item danger" id="btnViderHistorique" type="button">🗑️ Vider l'historique</button>
           </div>
         </div>
@@ -867,6 +868,70 @@
         callback(canvas.toDataURL('image/jpeg', 0.5));
       };
       img.src = dataUrl;
+    }
+
+    // Copie dans Firebase (articles + catalogue) les photos fleux.com
+    // affichées depuis PHOTOS_FLEUX, pour les rendre définitives.
+    // Bouton visible uniquement en mode admin.
+    const btnEnregistrerPhotosFirebase = document.getElementById('btnEnregistrerPhotosFirebase');
+    if (btnEnregistrerPhotosFirebase) {
+      btnEnregistrerPhotosFirebase.addEventListener('click', () => {
+        requireAdmin(async () => {
+          const cibles = {}; // EAN -> { url, ref, fournisseur, emplacements: [{cmdId, idx}] }
+          commandes.forEach(cmd => {
+            const liste = Array.isArray(cmd.articles) ? cmd.articles.map((a, i) => [i, a]) : Object.entries(cmd.articles || {});
+            liste.forEach(([idx, art]) => {
+              if (!art) return;
+              const ean = String(art.codeBarre || '').trim();
+              if (!ean || !PHOTOS_FLEUX[ean]) return;
+              if (art.photo && String(art.photo).startsWith('data:')) return; // déjà dans Firebase
+              if (!cibles[ean]) cibles[ean] = { url: PHOTOS_FLEUX[ean], ref: art.ref || '', fournisseur: art.fournisseur || '', emplacements: [] };
+              cibles[ean].emplacements.push({ cmdId: cmd.id, idx });
+            });
+          });
+          const eans = Object.keys(cibles);
+          if (eans.length === 0) { alert("✅ Toutes les photos fleux.com sont déjà enregistrées dans Firebase."); return; }
+          if (!confirm(`Enregistrer ${eans.length} photo(s) fleux.com dans Firebase (articles + catalogue) ?`)) return;
+          btnEnregistrerPhotosFirebase.disabled = true;
+          let ok = 0; const echecs = [];
+          for (let i = 0; i < eans.length; i++) {
+            const ean = eans[i]; const cible = cibles[ean];
+            btnEnregistrerPhotosFirebase.textContent = `⏳ Enregistrement ${i + 1}/${eans.length}...`;
+            try {
+              const reponse = await fetch(cible.url);
+              if (!reponse.ok) throw new Error('HTTP ' + reponse.status);
+              const blob = await reponse.blob();
+              const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+              const comp = await new Promise(resolve => compresserImage(dataUrl, resolve));
+              for (const emp of cible.emplacements) {
+                await db.ref(`commandes/${emp.cmdId}/articles/${emp.idx}/photo`).set(comp);
+                const cmd = commandes.find(c => c.id === emp.cmdId);
+                const art = cmd && (Array.isArray(cmd.articles) ? cmd.articles[emp.idx] : (cmd.articles || {})[emp.idx]);
+                if (art) art.photo = comp;
+              }
+              if (cible.ref) {
+                const k = cleCatalogue(cible.ref, cible.fournisseur);
+                catalogueArticles[k] = Object.assign({}, catalogueArticles[k] || {}, { refOriginale: cible.ref, fournisseur: cible.fournisseur, photo: comp, codeBarre: ean });
+                await db.ref('catalogue_photos/' + k).update({ refOriginale: cible.ref, fournisseur: cible.fournisseur, photo: comp, codeBarre: ean });
+              }
+              ok++;
+            } catch (e) {
+              echecs.push(ean);
+            }
+          }
+          btnEnregistrerPhotosFirebase.disabled = false;
+          btnEnregistrerPhotosFirebase.textContent = "🖼️ Enregistrer les photos fleux.com dans Firebase";
+          rafraichirAffichageActuel();
+          alert(echecs.length === 0
+            ? `✅ ${ok} photo(s) enregistrée(s) dans Firebase. Elles resteront même si fleux.com change ses images.`
+            : `⚠️ ${ok} photo(s) enregistrée(s), ${echecs.length} échec(s) (EAN : ${echecs.join(', ')}). Réessaie plus tard pour celles-ci.`);
+        });
+      });
     }
 
     window.declencherGalerieProduit = function(targetInfo, event) {
