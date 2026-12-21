@@ -749,6 +749,38 @@
     const closeModal = document.getElementById('closeModal');
     const quickGalleryInput = document.getElementById('quickGalleryInput');
 
+    // Photos récupérées sur fleux.com pour les articles sans photo (par code-barres).
+    // Ajoutées le 21/12/2026 à la demande d'Adel après mise à jour des reliquats.
+    const PHOTOS_FLEUX = {
+      "8430306269887": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/lampa_lava_magma_violet.jpg?v=1698083277",
+      "5710441280347": "https://cdn.shopify.com/s/files/1/0589/5959/3531/products/hay-neon-led-leuchtstab-2-5-x-150-cm-pink.png?v=1675449598",
+      "0647658074962": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_80705a8d-a9f5-4049-8b1d-cc1ffed18ee6.png?v=1770127070",
+      "3000000547021": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/Packshot2_16_01e41e6a-04ef-435c-b6ca-a5256ea93c7c.jpg?v=1796916379",
+      "3000000452332": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/mariana.png?v=1730988657",
+      "3000000452288": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/sacramento.png?v=1730988657",
+      "3393762223686": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/10_fc12ad2d-b1a9-4c45-bd0d-570c46507f24.png?v=1776258372",
+      "5414824600547": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_a5857b70-8aeb-4be2-99c7-aa8b6effba8b.jpg?v=1788534631",
+      "1200185087929": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/4_ad83d839-a3f7-458a-8759-1858fb7e5dd0.png?v=1791987024",
+      "3770012712822": "https://cdn.shopify.com/s/files/1/0589/5959/3531/products/pince_teckel.jpg?v=1675470050",
+      "8721284047438": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_6ce8de13-dcc0-4620-85b5-acb740e94d28.png?v=1792491260",
+      "0810429029854": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/8_abf1dae9-6293-4ef0-87d6-08471a3165da.png?v=1771323368",
+      "5713870985173": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/packshot-2026-07-27T114931.608.png?v=1785145777",
+      "0840214823442": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/Designsanstire-2025-08-26T163155.128.png?v=1756218759",
+      "8436612651170": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_f8466f6e-0b88-4f7d-a58b-9d4e76c726f6.png?v=1721643291",
+      "8714302770340": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/9_e20c52ad-0ddf-43c4-8f8f-4b20c3c20594.png?v=1771339507",
+      "8430306271750": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/sea_horse_1.jpg?v=1675475713",
+      "0647658074801": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/2_fce3b358-526c-4dcb-becf-d12b07be25fb.png?v=1770125557",
+      "8436581050653": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/b9fae5_e4425e0acceb4ea0afa848fea0942195_mv2_1.jpg?v=1675454699",
+      "3760426260644": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/Fudoon-velour-lightkaki-vueface1-1080x1080.jpg?v=1796138478",
+      "3760373650833": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/2_9ded1493-a970-43e1-a471-d276b9af56cc.png?v=1746528988",
+      "3000000407547": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/applique_mina_20.png?v=1746528957",
+      "9782017244882": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_570a23fc-3dee-41e7-a136-1d98dbc92092.png?v=1740476491",
+      "4064251009461": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/spinairchene_2.jpg?v=1764350403",
+      "8718548101845": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_6f3db199-de96-4c78-8f1f-e073eb2a6a3c.png?v=1770027965",
+      "8720812132042": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/vase_gradient_small_909aeede-fc92-425d-adae-9c938d139687.jpg?v=1698782317",
+      "3665841037584": "https://cdn.shopify.com/s/files/1/0589/5959/3531/files/1_b1d54f1b-f4b7-4e21-acaf-9c0a1bb8b853.png?v=1791984785"
+    };
+
     function nettoyerCommandeObjet(cmd) {
       if (!cmd) return cmd;
       cmd.boutique = String(cmd.boutique || '').trim();
@@ -756,14 +788,16 @@
       cmd.date = String(cmd.date || '').trim();
       cmd.urgente = Boolean(cmd.urgente);
       cmd.controle = Boolean(cmd.controle);
-      if (Array.isArray(cmd.articles)) {
-        cmd.articles.forEach(a => {
-          if (a) {
-            a.urgente = Boolean(a.urgente);
-            a.controle = Boolean(a.controle);
+      const listeArticles = Array.isArray(cmd.articles) ? cmd.articles : Object.values(cmd.articles || {});
+      listeArticles.forEach(a => {
+        if (a) {
+          a.urgente = Boolean(a.urgente);
+          a.controle = Boolean(a.controle);
+          if (!a.photo && a.codeBarre && PHOTOS_FLEUX[String(a.codeBarre).trim()]) {
+            a.photo = PHOTOS_FLEUX[String(a.codeBarre).trim()];
           }
-        });
-      }
+        }
+      });
       return cmd;
     }
 
