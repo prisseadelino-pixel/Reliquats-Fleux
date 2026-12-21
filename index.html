@@ -650,6 +650,23 @@
     const btnToggleAdmin = document.getElementById('btnToggleAdmin');
     const badgeCount = document.getElementById('badgeCount');
 
+    // Si la session Firebase est encore active au rechargement, restaurer
+    // l'interface admin (dont le bloc-notes) sans redemander le mot de passe.
+    auth.onAuthStateChanged((user) => {
+      if (user && !estAdmin) {
+        estAdmin = true;
+        if (btnToggleAdmin) {
+          btnToggleAdmin.innerHTML = "🔓 Mode Admin : ON";
+          btnToggleAdmin.style.color = "#16a34a";
+        }
+        document.getElementById('adminMenuOptions').style.display = "block";
+        document.getElementById('adminExportOptions').style.display = "flex";
+        document.getElementById('sectionPreparation').style.display = "block";
+        document.getElementById('sectionBlocNotes').style.display = "block";
+        rafraichirAffichageActuel();
+      }
+    });
+
     if (btnMenu) btnMenu.addEventListener('click', (e) => { e.stopPropagation(); dropdownMenu.classList.toggle('show'); });
     document.addEventListener('click', () => { if (dropdownMenu) dropdownMenu.classList.remove('show'); });
 
