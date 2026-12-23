@@ -137,8 +137,6 @@
     .commande-row-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 0.5rem; }
     .commande-row-bottom { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.5rem; }
 
-    .drag-handle { color: var(--subtext); font-size: 1.2rem; cursor: grab; padding: 0 0.2rem; font-weight: bold; }
-    
     .btn-status-toggle { background: var(--card-bg); border: 1px solid var(--border); color: var(--subtext); padding: 0.4rem 0.7rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; transition: all 0.1s; }
     .btn-status-toggle:active { transform: scale(0.95); }
     .btn-status-toggle.active-urgent { background: rgba(244, 63, 94, 0.25); border-color: #f43f5e; color: #f43f5e; }
@@ -1936,7 +1934,6 @@
         const isControle = commandeEstControle(cmd);
         let cssClass = isUrgent ? 'urgente' : (isControle ? 'controle' : '');
         item.className = `commande-item-compact ${cssClass}`;
-        item.setAttribute('draggable', 'true');
         item.dataset.id = cmd.id;
 
         const nbA = cmd.articles?.reduce((acc, a) => acc + (Number(a.quantite)||1), 0)||0;
@@ -1964,7 +1961,6 @@
 
         item.innerHTML = `
           <div class="commande-row-top">
-            <span class="drag-handle" title="Glisser pour réorganiser">☰</span>
             <div class="commande-main-btn" onclick='ouvrirModal(${JSON.stringify(cmd).replace(/'/g, "&#39;")})'>
               <div style="min-width: 0; flex: 1;">
                 <div class="commande-num-badge">${displayBoutique}N°&nbsp;${displayNum} ${isUrgent ? '⚠️' : ''} ${isControle ? '🔍' : ''}</div>
