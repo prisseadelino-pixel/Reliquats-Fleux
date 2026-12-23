@@ -292,6 +292,7 @@
             <button class="dropdown-item" id="btnEnregistrerPhotosFirebase" type="button">🖼️ Enregistrer les photos fleux.com dans Firebase</button>
             <button class="dropdown-item danger" id="btnViderHistorique" type="button">🗑️ Vider l'historique</button>
           </div>
+          <button class="dropdown-item" id="btnDeconnecter" type="button">🚪 Déconnecter</button>
         </div>
       </div>
     </header>
@@ -751,11 +752,64 @@
       });
     }
 
+    // Navigation (demande d'Adel le 23/12/2026) :
+    // « Accueil » ramène à la page principale rafraîchie, « Déconnecter »
+    // (menu ☰) ramène à l'écran de lancement. Seuls les filtres
+    // d'affichage sont remis à zéro : aucune donnée n'est modifiée,
+    // en particulier les marques urgente / à contrôler restent intactes.
+    function reinitialiserFiltresAffichage() {
+      const recherche = document.getElementById('recherche');
+      if (recherche) recherche.value = "";
+      const filtreBoutique = document.getElementById('selectFiltreBoutique');
+      if (filtreBoutique) filtreBoutique.value = "";
+      const dateDebut = document.getElementById('dateDebutFiltre');
+      if (dateDebut) dateDebut.value = "";
+      const dateFin = document.getElementById('dateFinFiltre');
+      if (dateFin) dateFin.value = "";
+    }
+
+    function fermerVuesSecondaires() {
+      if (typeof basculerTableauBord === 'function') basculerTableauBord(false, false);
+      vueGlobaleActive = false;
+      const btnVue = document.getElementById('btnToggleVueGlobale');
+      if (btnVue) btnVue.innerHTML = "📊 Vue d'ensemble";
+      const conteneurGlobal = document.getElementById('global-view-container');
+      if (conteneurGlobal) conteneurGlobal.style.display = 'none';
+      const galerie = document.getElementById('galerieCommandes');
+      if (galerie) galerie.style.display = 'flex';
+    }
+
     if (btnRetourAccueil) {
       btnRetourAccueil.addEventListener('click', () => {
-        if (typeof basculerTableauBord === 'function') basculerTableauBord(false);
-        reinitialiserFormulaire();
-        document.getElementById('recherche').value = "";
+        fermerVuesSecondaires();
+        reinitialiserFiltresAffichage();
+        if (homeScreen) homeScreen.style.display = 'none';
+        if (appScreen) appScreen.style.display = 'block';
+        // Les données arrivent en temps réel via l'écouteur Firebase :
+        // réafficher suffit pour montrer les dernières données.
+        rafraichirAffichageActuel();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    const btnDeconnecter = document.getElementById('btnDeconnecter');
+    if (btnDeconnecter) {
+      btnDeconnecter.addEventListener('click', async () => {
+        if (dropdownMenu) dropdownMenu.classList.remove('show');
+        // Fermer réellement la session admin, sinon le mode admin
+        // réapparaîtrait au rechargement (onAuthStateChanged).
+        try { await auth.signOut(); } catch(e) {}
+        estAdmin = false;
+        if (btnToggleAdmin) {
+          btnToggleAdmin.innerHTML = "🔒 Mode Admin : OFF";
+          btnToggleAdmin.style.color = "var(--text)";
+        }
+        document.getElementById('adminMenuOptions').style.display = "none";
+        document.getElementById('adminExportOptions').style.display = "none";
+        document.getElementById('sectionPreparation').style.display = "none";
+        document.getElementById('sectionBlocNotes').style.display = "none";
+        fermerVuesSecondaires();
+        reinitialiserFiltresAffichage();
         if (appScreen) appScreen.style.display = 'none';
         if (homeScreen) homeScreen.style.display = 'flex';
         window.scrollTo({ top: 0, behavior: 'smooth' });
