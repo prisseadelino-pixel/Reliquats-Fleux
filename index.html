@@ -1294,7 +1294,7 @@
         </div>
         <div class="tb-sous-titre">Par boutique (articles)</div>
         ${stats.boutiques.map(([b, n]) => ligneTableauBord(`Boutique ${b}`, n, maxBoutique, `filtrerDepuisTableauBord('boutique', ${JSON.stringify(b).replace(/"/g, '&quot;')})`)).join('') || '<p style="color:var(--subtext);">Aucune boutique.</p>'}
-        <div class="tb-sous-titre">Top fournisseurs (articles)</div>
+        <div class="tb-sous-titre">Fournisseurs les plus en attente (articles)</div>
         ${fournisseursAffiches.map(([f, n]) => ligneTableauBord(f, n, maxFournisseur, `filtrerDepuisTableauBord('fournisseur', ${JSON.stringify(f).replace(/"/g, '&quot;')})`)).join('') || '<p style="color:var(--subtext);">Aucun fournisseur.</p>'}
         ${stats.fournisseurs.length > 10 ? `<button type="button" class="btn-tb-voir-tout" id="btnTbVoirToutFournisseurs">${tableauBordTousFournisseurs ? 'Réduire la liste' : `Voir les ${stats.fournisseurs.length} fournisseurs`}</button>` : ''}
         <p class="tb-note">Touche une boutique ou un fournisseur pour afficher directement ses reliquats. Les chiffres se recalculent tout seuls à chaque mise à jour des données.</p>
