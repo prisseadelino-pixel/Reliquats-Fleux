@@ -326,11 +326,12 @@
 
         <!-- Section de préparation -->
         <section class="card" id="sectionPreparation" style="display: none;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+          <div id="enteteFormulaireReliquats" style="display:flex; justify-content:space-between; align-items:center;">
             <h2 id="formTitle" style="font-size: 1.1rem; color:var(--primary);">Nvx reliquats</h2>
-            <button type="button" id="btnNouvelleCommande" style="background:var(--primary); color:white; border:none; padding:0.4rem 0.8rem; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.85rem;">➕ Nvx reliquats</button>
+            <button type="button" id="btnNouvelleCommande" aria-expanded="false" style="background:var(--primary); color:white; border:none; padding:0.4rem 0.8rem; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.85rem;">➕ Nvx reliquats</button>
           </div>
 
+          <div id="corpsFormulaireReliquats" style="display:none; margin-top:1rem;">
           <div class="form-group">
             <label for="inputBoutique">N° Boutique</label>
             <input type="text" id="inputBoutique" placeholder="Ex: 001, 002...">
@@ -352,6 +353,7 @@
           <div style="display:flex; gap:0.5rem; margin-top: 1rem;">
             <button class="btn-main" id="btnEnregistrer" type="button">Enregistrer les reliquats</button>
             <button class="btn-secondary" id="btnAnnulerEdit" type="button" style="display:none; width:auto;">Annuler</button>
+          </div>
           </div>
         </section>
 
@@ -770,6 +772,7 @@
 
     function fermerVuesSecondaires() {
       if (typeof basculerTableauBord === 'function') basculerTableauBord(false, false);
+      if (typeof basculerFormulaireReliquats === 'function') basculerFormulaireReliquats(false);
       vueGlobaleActive = false;
       const btnVue = document.getElementById('btnToggleVueGlobale');
       if (btnVue) btnVue.innerHTML = "📊 Vue d'ensemble";
@@ -824,6 +827,22 @@
     const btnEnregistrer = document.getElementById('btnEnregistrer');
     const btnAnnulerEdit = document.getElementById('btnAnnulerEdit');
     const formTitle = document.getElementById('formTitle');
+    const corpsFormulaireReliquats = document.getElementById('corpsFormulaireReliquats');
+    let formulaireReliquatsDeplie = false;
+    // Formulaire « Nvx reliquats » replié par défaut : seule la barre
+    // titre + bouton reste visible. Replier ne vide jamais la saisie.
+    function basculerFormulaireReliquats(deplier, defiler) {
+      formulaireReliquatsDeplie = !!deplier;
+      if (corpsFormulaireReliquats) corpsFormulaireReliquats.style.display = formulaireReliquatsDeplie ? 'block' : 'none';
+      if (btnNouvelleCommande) {
+        btnNouvelleCommande.innerHTML = formulaireReliquatsDeplie ? '➖ Réduire' : '➕ Nvx reliquats';
+        btnNouvelleCommande.setAttribute('aria-expanded', formulaireReliquatsDeplie ? 'true' : 'false');
+      }
+      if (defiler && formulaireReliquatsDeplie) {
+        const section = document.getElementById('sectionPreparation');
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
     const galerieCommandes = document.getElementById('galerieCommandes');
     const globalViewContainer = document.getElementById('global-view-container');
     const globalGridContainer = document.getElementById('globalGridContainer');
@@ -1433,7 +1452,7 @@
           date: existingCmd?.date || new Date().toLocaleDateString('fr-FR'), 
           urgente: existingCmd?.urgente || false, controle: existingCmd?.controle || false, isNew: false 
         };
-        db.ref('commandes/' + idObjet).set(commandeData).then(() => { reinitialiserFormulaire(); btnEnregistrer.disabled = false; }).catch(err => { btnEnregistrer.disabled = false; alert(err.message); });
+        db.ref('commandes/' + idObjet).set(commandeData).then(() => { reinitialiserFormulaire(); basculerFormulaireReliquats(false); btnEnregistrer.disabled = false; }).catch(err => { btnEnregistrer.disabled = false; alert(err.message); });
       });
     });
 
@@ -1444,8 +1463,8 @@
       btnAnnulerEdit.style.display = "none"; formTitle.textContent = "Nvx reliquats";
     }
 
-    if (btnNouvelleCommande) btnNouvelleCommande.addEventListener('click', () => { reinitialiserFormulaire(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    if (btnAnnulerEdit) btnAnnulerEdit.addEventListener('click', reinitialiserFormulaire);
+    if (btnNouvelleCommande) btnNouvelleCommande.addEventListener('click', () => { basculerFormulaireReliquats(!formulaireReliquatsDeplie, true); });
+    if (btnAnnulerEdit) btnAnnulerEdit.addEventListener('click', () => { reinitialiserFormulaire(); basculerFormulaireReliquats(false); });
 
     window.editerCommande = function(id, event) {
       if (event) event.stopPropagation();
@@ -1457,7 +1476,7 @@
         articlesContainer.innerHTML = "";
         item.articles?.forEach(art => ajouterBlocArticle(art));
         btnEnregistrer.textContent = "💾 Sauvegarder les modifications"; btnAnnulerEdit.style.display = "inline-block";
-        formTitle.textContent = "✏️ Modifier le reliquat " + inputNumero.value; window.scrollTo({ top: 0, behavior: 'smooth' });
+        formTitle.textContent = "✏️ Modifier le reliquat " + inputNumero.value; basculerFormulaireReliquats(true, true);
       });
     };
 
@@ -1465,7 +1484,7 @@
       if (event) event.stopPropagation();
       requireAdmin(() => {
         const item = commandes.find(c => c.id === id);
-        if (item && confirm(`Supprimer reliquat ${item.numero} ?`)) { db.ref('commandes/' + id).remove().then(() => { if (modeEditionId === id) reinitialiserFormulaire(); }); }
+        if (item && confirm(`Supprimer reliquat ${item.numero} ?`)) { db.ref('commandes/' + id).remove().then(() => { if (modeEditionId === id) { reinitialiserFormulaire(); basculerFormulaireReliquats(false); } }); }
       });
     };
 
