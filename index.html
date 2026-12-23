@@ -69,6 +69,28 @@
     .dropdown-item.danger { color: #f43f5e; }
     .dropdown-item:hover { background: rgba(128,128,128,0.1); }
 
+
+    /* --- Tableau de bord (ajouté le 23/12/2026 à la demande d'Adel) --- */
+    .btn-tableau-bord { background: var(--primary); color: white; border: none; padding: 0.55rem 0.75rem; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.9rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(255, 107, 0, 0.35); }
+    .btn-tableau-bord:active { transform: scale(0.97); }
+    #sectionTableauBord { display: none; }
+    .tb-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .tb-title { font-size: 1.15rem; color: var(--primary); font-weight: 800; }
+    .tb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.25rem; }
+    @media (min-width: 900px) { .tb-grid { grid-template-columns: repeat(4, 1fr); } }
+    .tb-card { background: var(--container-bg); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; }
+    .tb-card .tb-nombre { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+    .tb-card .tb-libelle { font-size: 0.8rem; color: var(--subtext); margin-top: 0.2rem; }
+    .tb-sous-titre { font-size: 0.95rem; font-weight: 700; margin: 1.1rem 0 0.6rem; }
+    .tb-ligne { display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left; background: var(--container-bg); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.85rem; margin-bottom: 0.5rem; cursor: pointer; color: var(--text); font-size: 0.9rem; }
+    .tb-ligne:active { transform: scale(0.99); }
+    .tb-ligne .tb-nom { flex: 0 0 38%; font-weight: 600; word-break: break-word; }
+    .tb-ligne .tb-barre { flex: 1; height: 9px; background: var(--secondary); border-radius: 99px; overflow: hidden; }
+    .tb-ligne .tb-barre i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+    .tb-ligne .tb-valeur { font-weight: 800; min-width: 2.2rem; text-align: right; }
+    .tb-note { font-size: 0.8rem; color: var(--subtext); margin-top: 0.9rem; line-height: 1.45; }
+    .btn-tb-voir-tout { background: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 0.55rem 0.9rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; }
+
     .card { background: var(--card-bg); border-radius: var(--radius); padding: 1.25rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid var(--border); margin-bottom: 1.5rem; }
     .search-box { display: flex; gap: 0.5rem; align-items: center; }
     .search-box input { flex: 1; background: var(--input-bg); }
@@ -259,6 +281,7 @@
       
       <div class="header-controls">
         <button class="btn-nav-home" id="btnRetourAccueil" type="button">🏠 Accueil</button>
+        <button class="btn-tableau-bord" id="btnTableauBord" type="button">📊 Tableau de bord</button>
         <button class="btn-menu-hamburger" id="btnMenu" type="button" title="Menu options">☰</button>
         
         <div class="dropdown-menu" id="dropdownMenu">
@@ -273,7 +296,17 @@
       </div>
     </header>
 
-    <div class="main-layout-desktop">
+    <section class="card" id="sectionTableauBord">
+      <div class="tb-header">
+        <span class="tb-title">📊 Tableau de bord</span>
+        <button class="btn-nav-home" id="btnRetourReliquats" type="button">📋 Retour aux reliquats</button>
+      </div>
+      <div id="tableauBordContenu">
+        <p style="text-align:center; color:var(--subtext); padding:1rem;">Chargement en cours...</p>
+      </div>
+    </section>
+
+    <div class="main-layout-desktop" id="mainLayout">
       <div class="column-left">
         <section class="card" style="padding: 1rem;">
           <div class="search-box" style="display: flex; flex-direction: column; gap: 0.5rem;">
@@ -463,6 +496,8 @@
     let catalogueArticles = {};
     let modeEditionId = null;
     let vueGlobaleActive = false;
+    let tableauBordActif = false;
+    let tableauBordTousFournisseurs = false;
     let quickGalleryTarget = null;
     let activeModalCmdId = null;
 
@@ -718,6 +753,7 @@
 
     if (btnRetourAccueil) {
       btnRetourAccueil.addEventListener('click', () => {
+        if (typeof basculerTableauBord === 'function') basculerTableauBord(false);
         reinitialiserFormulaire();
         document.getElementById('recherche').value = "";
         if (appScreen) appScreen.style.display = 'none';
@@ -1167,6 +1203,7 @@
     function rafraichirAffichageActuel() {
       trierEtAfficherGalerie();
       if (vueGlobaleActive) afficherVueGlobale();
+      if (tableauBordActif) afficherTableauBord();
     }
 
     function trierEtAfficherGalerie() {
@@ -1194,6 +1231,111 @@
         rafraichirAffichageActuel();
       });
     }
+
+
+    // --- Tableau de bord (ajouté le 23/12/2026, bouton choisi par Adel) ---
+    // Tout est calculé en direct depuis les données déjà chargées, aucune écriture.
+    function echapperHtmlTableauBord(valeur) {
+      return String(valeur ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function calculerTableauBord() {
+      const parBoutique = {};
+      const parFournisseur = {};
+      let nbArticles = 0;
+      let nbPieces = 0;
+      commandes.forEach(cmd => {
+        if (!cmd) return;
+        const liste = Array.isArray(cmd.articles) ? cmd.articles : Object.values(cmd.articles || {});
+        liste.forEach(art => {
+          if (!art) return;
+          nbArticles += 1;
+          nbPieces += Number(art.quantite) || 1;
+          const boutique = String(cmd.boutique || art.boutique || '').trim();
+          if (boutique) parBoutique[boutique] = (parBoutique[boutique] || 0) + 1;
+          const fournisseur = String(art.fournisseur || '').trim();
+          if (fournisseur) parFournisseur[fournisseur] = (parFournisseur[fournisseur] || 0) + 1;
+        });
+      });
+      const trier = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      return {
+        nbCommandes: commandes.length,
+        nbArticles,
+        nbPieces,
+        nbBoutiques: Object.keys(parBoutique).length,
+        boutiques: trier(parBoutique),
+        fournisseurs: trier(parFournisseur)
+      };
+    }
+
+    function ligneTableauBord(nomAffiche, valeur, max, action) {
+      const pct = max > 0 ? Math.max(2, Math.round((valeur / max) * 100)) : 0;
+      return `<button type="button" class="tb-ligne" onclick="${action}">
+        <span class="tb-nom">${echapperHtmlTableauBord(nomAffiche)}</span>
+        <span class="tb-barre"><i style="width:${pct}%"></i></span>
+        <span class="tb-valeur">${valeur}</span>
+      </button>`;
+    }
+
+    function afficherTableauBord() {
+      const contenu = document.getElementById('tableauBordContenu');
+      if (!contenu) return;
+      const stats = calculerTableauBord();
+      const maxBoutique = stats.boutiques.length ? stats.boutiques[0][1] : 0;
+      const maxFournisseur = stats.fournisseurs.length ? stats.fournisseurs[0][1] : 0;
+      const fournisseursAffiches = tableauBordTousFournisseurs ? stats.fournisseurs : stats.fournisseurs.slice(0, 10);
+
+      contenu.innerHTML = `
+        <div class="tb-grid">
+          <div class="tb-card"><div class="tb-nombre">${stats.nbCommandes}</div><div class="tb-libelle">commandes en attente</div></div>
+          <div class="tb-card"><div class="tb-nombre">${stats.nbArticles}</div><div class="tb-libelle">articles en reliquat</div></div>
+          <div class="tb-card"><div class="tb-nombre">${stats.nbPieces}</div><div class="tb-libelle">pièces au total</div></div>
+          <div class="tb-card"><div class="tb-nombre">${stats.nbBoutiques}</div><div class="tb-libelle">boutiques concernées</div></div>
+        </div>
+        <div class="tb-sous-titre">Par boutique (articles)</div>
+        ${stats.boutiques.map(([b, n]) => ligneTableauBord(`Boutique ${b}`, n, maxBoutique, `filtrerDepuisTableauBord('boutique', ${JSON.stringify(b).replace(/"/g, '&quot;')})`)).join('') || '<p style="color:var(--subtext);">Aucune boutique.</p>'}
+        <div class="tb-sous-titre">Top fournisseurs (articles)</div>
+        ${fournisseursAffiches.map(([f, n]) => ligneTableauBord(f, n, maxFournisseur, `filtrerDepuisTableauBord('fournisseur', ${JSON.stringify(f).replace(/"/g, '&quot;')})`)).join('') || '<p style="color:var(--subtext);">Aucun fournisseur.</p>'}
+        ${stats.fournisseurs.length > 10 ? `<button type="button" class="btn-tb-voir-tout" id="btnTbVoirToutFournisseurs">${tableauBordTousFournisseurs ? 'Réduire la liste' : `Voir les ${stats.fournisseurs.length} fournisseurs`}</button>` : ''}
+        <p class="tb-note">Touche une boutique ou un fournisseur pour afficher directement ses reliquats. Les chiffres se recalculent tout seuls à chaque mise à jour des données.</p>
+      `;
+      const btnVoirTout = document.getElementById('btnTbVoirToutFournisseurs');
+      if (btnVoirTout) btnVoirTout.addEventListener('click', () => {
+        tableauBordTousFournisseurs = !tableauBordTousFournisseurs;
+        afficherTableauBord();
+      });
+    }
+
+    function basculerTableauBord(ouvrir) {
+      tableauBordActif = ouvrir;
+      const section = document.getElementById('sectionTableauBord');
+      const layout = document.getElementById('mainLayout');
+      const btn = document.getElementById('btnTableauBord');
+      if (section) section.style.display = ouvrir ? 'block' : 'none';
+      if (layout) layout.style.display = ouvrir ? 'none' : '';
+      if (btn) btn.innerHTML = ouvrir ? '📋 Retour aux reliquats' : '📊 Tableau de bord';
+      if (ouvrir) afficherTableauBord();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.filtrerDepuisTableauBord = function(type, valeur) {
+      if (inputRecherche) inputRecherche.value = '';
+      if (dateDebutFiltre) dateDebutFiltre.value = '';
+      if (dateFinFiltre) dateFinFiltre.value = '';
+      if (type === 'boutique') {
+        if (selectFiltreBoutique) selectFiltreBoutique.value = valeur;
+      } else {
+        if (selectFiltreBoutique) selectFiltreBoutique.value = '';
+        if (inputRecherche) inputRecherche.value = valeur;
+      }
+      basculerTableauBord(false);
+      rafraichirAffichageActuel();
+    };
+
+    const btnTableauBord = document.getElementById('btnTableauBord');
+    if (btnTableauBord) btnTableauBord.addEventListener('click', () => basculerTableauBord(!tableauBordActif));
+    const btnRetourReliquats = document.getElementById('btnRetourReliquats');
+    if (btnRetourReliquats) btnRetourReliquats.addEventListener('click', () => basculerTableauBord(false));
 
     btnToggleVueGlobale.addEventListener('click', () => {
       vueGlobaleActive = !vueGlobaleActive;
