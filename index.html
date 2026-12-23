@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Reliquats Fleux">
 
   <!-- Manifeste PWA dynamique optimisé -->
-  <link rel="manifest" id="my-manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Reliquats%20Fleux%22%2C%22short_name%22%3A%22Reliquats%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23090d16%22%2C%22theme_color%22%3A%22%23ff6b00%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fi49.servimg.com%2Fu%2Ff49%2F11%2F31%2F89%2F70%2Fimg_2010.jpg%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fjpeg%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
+  <link rel="manifest" href="manifest.json">
 
   <style>
     :root[data-theme="dark"] {
@@ -247,6 +247,15 @@
 
     #print-area { display: none; }
 
+    .bandeau-hors-ligne {
+      display: none; margin: 0.75rem auto; max-width: 1400px;
+      background: rgba(217, 119, 6, 0.15); color: var(--text);
+      border: 1px solid #d97706; border-radius: 10px;
+      padding: 0.65rem 0.9rem; font-size: 0.9rem; font-weight: 600;
+      text-align: center; line-height: 1.4;
+    }
+    #home-screen .bandeau-hors-ligne { max-width: 480px; margin-bottom: 1.25rem; }
+
     @media print {
       @page { size: A4 portrait; margin: 5mm; }
       body, html { background: white !important; color: black !important; height: 100% !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }
@@ -270,6 +279,7 @@
       <img class="home-logo-img" src="https://i49.servimg.com/u/f49/11/31/89/70/img_2010.jpg" style="border:0;" alt="Reliquats Fleux Logo" />
     </div>
     <p class="app-subtitle">Prenez en photo vos articles manquants et suivez vos numéros de commande.</p>
+    <div class="bandeau-hors-ligne" role="status"></div>
     <button class="btn-start" id="btnCommencer" type="button">🚀 Lancer les reliquats</button>
   </div>
 
@@ -296,6 +306,8 @@
         </div>
       </div>
     </header>
+
+    <div class="bandeau-hors-ligne" role="status"></div>
 
     <section class="card" id="sectionTableauBord">
       <div class="tb-header">
@@ -504,6 +516,119 @@
     let quickGalleryTarget = null;
     let activeModalCmdId = null;
 
+    // ---- Lecture hors connexion (demande d'Adel le 23/12/2026) ----
+    // Copie locale des dernières données reçues (commandes + catalogue,
+    // images comprises) dans IndexedDB : les données font plusieurs Mo
+    // à cause des photos en base64, localStorage ne suffirait pas.
+    // Hors connexion : consultation complète, écritures bloquées avec
+    // un message clair (pas de saisie hors ligne pour l'instant).
+    let enLigne = navigator.onLine;
+    let derniereSynchro = null;
+    let donneesFraichesRecues = false;
+    let chargementDonneesDemarre = false;
+
+    function formaterDateSynchro(ts) {
+      if (!ts) return '';
+      try {
+        return new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch(e) { return ''; }
+    }
+
+    function mettreAJourIndicateurConnexion() {
+      document.querySelectorAll('.bandeau-hors-ligne').forEach(el => {
+        if (enLigne) {
+          el.style.display = 'none';
+          el.textContent = '';
+        } else {
+          el.style.display = 'block';
+          el.textContent = '📴 Hors connexion : tu consultes la copie gardée sur ton téléphone'
+            + (derniereSynchro ? ` (dernière synchronisation le ${formaterDateSynchro(derniereSynchro)})` : '')
+            + '. La saisie reprendra quand le réseau reviendra.';
+        }
+      });
+    }
+
+    function bloquerEcritureHorsLigne() {
+      if (enLigne) return false;
+      alert("📴 Hors connexion : cette action ne peut pas être enregistrée sans réseau.\n\nTu peux consulter tes reliquats, mais la saisie reprendra quand la connexion reviendra. Rien n'a été enregistré.");
+      return true;
+    }
+
+    const copieLocale = {
+      dbPromise: null,
+      ouvrir() {
+        if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB absent'));
+        if (!this.dbPromise) {
+          this.dbPromise = new Promise((resolve, reject) => {
+            const req = indexedDB.open('reliquats-fleux-hors-ligne', 1);
+            req.onupgradeneeded = () => { req.result.createObjectStore('donnees'); };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        return this.dbPromise;
+      },
+      async enregistrer(cle, valeur) {
+        try {
+          const base = await this.ouvrir();
+          await new Promise((resolve, reject) => {
+            const tx = base.transaction('donnees', 'readwrite');
+            tx.objectStore('donnees').put(valeur, cle);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch(e) { /* copie locale impossible : l'appli continue en ligne */ }
+      },
+      async lire(cle) {
+        try {
+          const base = await this.ouvrir();
+          return await new Promise((resolve, reject) => {
+            const req = base.transaction('donnees', 'readonly').objectStore('donnees').get(cle);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        } catch(e) { return undefined; }
+      }
+    };
+
+    let sauvegardeCopieTimeout = null;
+    function sauvegarderCopieLocaleCommandes() {
+      clearTimeout(sauvegardeCopieTimeout);
+      sauvegardeCopieTimeout = setTimeout(() => {
+        copieLocale.enregistrer('commandes', commandes);
+        copieLocale.enregistrer('derniereSynchro', derniereSynchro);
+      }, 600);
+    }
+
+    function definirEtatConnexion(valeur) {
+      const avant = enLigne;
+      enLigne = Boolean(valeur) && navigator.onLine;
+      mettreAJourIndicateurConnexion();
+      if (!avant && enLigne) {
+        // Retour du réseau : pousser le bloc-notes gardé en local, s'il y en a un.
+        try {
+          if (estAdmin && localStorage.getItem('reliquats_bloc_notes_en_attente') === '1') {
+            sauvegarderBlocNotes(blocNotesTextarea ? blocNotesTextarea.value : '');
+          }
+        } catch(e) {}
+      }
+    }
+    window.addEventListener('online', () => definirEtatConnexion(true));
+    window.addEventListener('offline', () => definirEtatConnexion(false));
+    try { db.ref('.info/connected').on('value', (snap) => definirEtatConnexion(snap.val() === true)); } catch(e) {}
+    copieLocale.lire('derniereSynchro').then(ts => {
+      if (ts && !derniereSynchro) { derniereSynchro = ts; mettreAJourIndicateurConnexion(); }
+    });
+    mettreAJourIndicateurConnexion();
+
+    // Service worker : garde l'appli elle-même sur le téléphone pour
+    // qu'elle s'ouvre sans réseau. Première visite en ligne nécessaire.
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then(reg => { reg.update().catch(() => {}); }).catch(() => {});
+      });
+    }
+
     const blocNotesTextarea = document.getElementById('blocNotesTextarea');
     const blocNotesStatus = document.getElementById('blocNotesStatus');
     const blocNotesCount = document.getElementById('blocNotesCount');
@@ -519,10 +644,17 @@
 
     function sauvegarderBlocNotes(texte) {
       try { localStorage.setItem('reliquats_bloc_notes', texte); } catch(e) {}
+      if (!enLigne) {
+        try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
+        if (blocNotesStatus) blocNotesStatus.textContent = "📴 Hors connexion : gardé sur l'appareil, envoi au retour du réseau";
+        return;
+      }
       if (blocNotesStatus) blocNotesStatus.textContent = "Enregistrement...";
       db.ref('bloc_notes_reliquats').set(texte).then(() => {
+        try { localStorage.removeItem('reliquats_bloc_notes_en_attente'); } catch(e) {}
         if (blocNotesStatus) blocNotesStatus.textContent = "Enregistré";
       }).catch(() => {
+        try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
         if (blocNotesStatus) blocNotesStatus.textContent = "Enregistré en local";
       });
     }
@@ -540,7 +672,10 @@
           blocNotesSyncActive = true;
           db.ref('bloc_notes_reliquats').on('value', (snapshot) => {
         const val = snapshot.val();
-        if (val !== null && val !== undefined) {
+        let noteEnAttente = false;
+        try { noteEnAttente = localStorage.getItem('reliquats_bloc_notes_en_attente') === '1'; } catch(e) {}
+        if (noteEnAttente && enLigne) { sauvegarderBlocNotes(blocNotesTextarea.value); }
+        else if (val !== null && val !== undefined) {
           const remoteText = String(val);
           if (remoteText !== blocNotesTextarea.value) {
             isSyncingNoteFromCloud = true;
@@ -634,6 +769,7 @@
     });
 
     async function validerPasswordAdmin() {
+      if (bloquerEcritureHorsLigne()) return;
       const email = adminEmailInput.value.trim();
       const password = adminPasswordInput.value;
       if (!email || !password) { alert("❌ Renseigne ton e-mail et ton mot de passe."); return; }
@@ -660,8 +796,12 @@
     adminPasswordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') validerPasswordAdmin(); });
     adminEmailInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') validerPasswordAdmin(); });
 
-    function requireAdmin(actionFn) {
-      if (estAdmin) { actionFn(); } else { ouvrirModaleAdmin((succ) => { if (succ) actionFn(); }); }
+    function requireAdmin(actionFn, options) {
+      const lectureSeule = options && options.lectureSeule;
+      if (!lectureSeule && bloquerEcritureHorsLigne()) return;
+      if (estAdmin) { actionFn(); }
+      else if (!enLigne) { bloquerEcritureHorsLigne(); }
+      else { ouvrirModaleAdmin((succ) => { if (succ) actionFn(); }); }
     }
 
     const htmlRoot = document.documentElement;
@@ -951,8 +1091,29 @@
     }
 
     function chargerDonneesEnTempsReel() {
+      if (chargementDonneesDemarre) { rafraichirAffichageActuel(); return; }
+      chargementDonneesDemarre = true;
+
+      // Copie locale d'abord : l'appli affiche tout de suite les
+      // derniers reliquats connus, même sans réseau. Les données
+      // fraîches de Firebase remplacent la copie dès qu'elles arrivent.
+      copieLocale.lire('commandes').then(locales => {
+        if (!donneesFraichesRecues && Array.isArray(locales) && locales.length) {
+          commandes = locales.filter(Boolean).map(nettoyerCommandeObjet);
+          mettreAJourListeBoutiques();
+          rafraichirAffichageActuel();
+        }
+      });
+      copieLocale.lire('catalogue').then(local => {
+        if (local && typeof local === 'object' && !Object.keys(catalogueArticles).length) {
+          catalogueArticles = local;
+        }
+      });
+
       db.ref('commandes').on('value', (snapshot) => {
         const data = snapshot.val();
+        donneesFraichesRecues = true;
+        derniereSynchro = Date.now();
         commandes = [];
         if (data) {
           if (Array.isArray(data)) { commandes = data.filter(Boolean).map(nettoyerCommandeObjet); }
@@ -960,6 +1121,8 @@
         }
         mettreAJourListeBoutiques();
         rafraichirAffichageActuel();
+        mettreAJourIndicateurConnexion();
+        sauvegarderCopieLocaleCommandes();
         if (modal.style.display === "flex" && activeModalCmdId !== null) {
           const updatedCmd = commandes.find(c => c.id === activeModalCmdId);
           if (updatedCmd) ouvrirModal(updatedCmd);
@@ -975,6 +1138,7 @@
             catalogueArticles[k] = item;
           }
         });
+        copieLocale.enregistrer('catalogue', catalogueArticles);
       }).catch(() => {});
     }
 
@@ -1068,6 +1232,7 @@
 
     if (quickGalleryInput) {
       quickGalleryInput.addEventListener('change', (e) => {
+        if (bloquerEcritureHorsLigne()) { quickGalleryTarget = null; return; }
         const file = e.target.files[0];
         const target = quickGalleryTarget;
         quickGalleryTarget = null;
@@ -1477,7 +1642,7 @@
         item.articles?.forEach(art => ajouterBlocArticle(art));
         btnEnregistrer.textContent = "💾 Sauvegarder les modifications"; btnAnnulerEdit.style.display = "inline-block";
         formTitle.textContent = "✏️ Modifier le reliquat " + inputNumero.value; basculerFormulaireReliquats(true, true);
-      });
+      }, { lectureSeule: true });
     };
 
     window.supprimerCommande = function(id, event) {
@@ -2070,6 +2235,7 @@
     const btnProcessPaste = document.getElementById('btnProcessPaste');
     if (btnProcessPaste) {
       btnProcessPaste.addEventListener('click', () => {
+        if (bloquerEcritureHorsLigne()) return;
         const rawText = document.getElementById('pasteTextarea').value.trim();
         if (!rawText) { alert("Zone vide !"); return; }
         const lines = rawText.split(/\r\n|\n/).filter(l => l.trim() !== '');
@@ -2211,7 +2377,7 @@
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-        });
+        }, { lectureSeule: true });
       });
     }
 
