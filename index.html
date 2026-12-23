@@ -1297,7 +1297,7 @@
         <div class="tb-sous-titre">Fournisseurs les plus en attente (articles)</div>
         ${fournisseursAffiches.map(([f, n]) => ligneTableauBord(f, n, maxFournisseur, `filtrerDepuisTableauBord('fournisseur', ${JSON.stringify(f).replace(/"/g, '&quot;')})`)).join('') || '<p style="color:var(--subtext);">Aucun fournisseur.</p>'}
         ${stats.fournisseurs.length > 10 ? `<button type="button" class="btn-tb-voir-tout" id="btnTbVoirToutFournisseurs">${tableauBordTousFournisseurs ? 'Réduire la liste' : `Voir les ${stats.fournisseurs.length} fournisseurs`}</button>` : ''}
-        <p class="tb-note">Touche une boutique ou un fournisseur pour afficher directement ses reliquats. Les chiffres se recalculent tout seuls à chaque mise à jour des données.</p>
+        <p class="tb-note">Touche une boutique pour afficher ses reliquats, ou un fournisseur pour ouvrir directement la vue d'ensemble avec ses images. Les chiffres se recalculent tout seuls à chaque mise à jour des données.</p>
       `;
       const btnVoirTout = document.getElementById('btnTbVoirToutFournisseurs');
       if (btnVoirTout) btnVoirTout.addEventListener('click', () => {
@@ -1306,7 +1306,7 @@
       });
     }
 
-    function basculerTableauBord(ouvrir) {
+    function basculerTableauBord(ouvrir, defiler = true) {
       tableauBordActif = ouvrir;
       const section = document.getElementById('sectionTableauBord');
       const layout = document.getElementById('mainLayout');
@@ -1315,7 +1315,7 @@
       if (layout) layout.style.display = ouvrir ? 'none' : '';
       if (btn) btn.innerHTML = ouvrir ? '📋 Retour aux reliquats' : '📊 Tableau de bord';
       if (ouvrir) afficherTableauBord();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (defiler) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     window.filtrerDepuisTableauBord = function(type, valeur) {
@@ -1324,12 +1324,24 @@
       if (dateFinFiltre) dateFinFiltre.value = '';
       if (type === 'boutique') {
         if (selectFiltreBoutique) selectFiltreBoutique.value = valeur;
+        basculerTableauBord(false);
+        rafraichirAffichageActuel();
       } else {
+        // Fournisseur : ouvrir directement la vue d'ensemble filtrée sur lui,
+        // pour voir tout de suite les images de ses reliquats (demande d'Adel le 23/12/2026).
         if (selectFiltreBoutique) selectFiltreBoutique.value = '';
         if (inputRecherche) inputRecherche.value = valeur;
+        // Une sélection cochée dans la liste restreindrait la vue d'ensemble :
+        // on la décoche pour montrer tous les reliquats du fournisseur.
+        document.querySelectorAll('.commande-select-checkbox:checked').forEach(cb => { cb.checked = false; });
+        vueGlobaleActive = true;
+        if (btnToggleVueGlobale) btnToggleVueGlobale.innerHTML = "📋 Vue par Commandes";
+        if (galerieCommandes) galerieCommandes.style.display = 'none';
+        if (globalViewContainer) globalViewContainer.style.display = 'block';
+        basculerTableauBord(false, false);
+        rafraichirAffichageActuel();
+        if (globalViewContainer) globalViewContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-      basculerTableauBord(false);
-      rafraichirAffichageActuel();
     };
 
     const btnTableauBord = document.getElementById('btnTableauBord');
