@@ -479,7 +479,7 @@
       </div>
       <div style="display: flex; gap: 0.5rem;">
         <button type="button" class="btn-main" id="btnSubmitAdminLogin" style="flex: 1;">Valider</button>
-        <button type="button" class="btn-secondary" id="btnCancelAdminLogin" style="flex: 1;">Annuler</button>
+        <button type="button" class="btn-secondary" id="btnCancelAdminLogin" style="flex: 1;">Annuler</button></div><button type="button" id="btnForgotPassword" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:.9rem;text-decoration:underline;padding:2px;">Mot de passe oublié ?</button><div style="display:none;">
       </div>
     </div>
   </div>
@@ -791,6 +791,17 @@
     }
 
     document.getElementById('btnSubmitAdminLogin').addEventListener('click', validerPasswordAdmin);
+    document.getElementById('btnForgotPassword').addEventListener('click', async () => {
+      const email = adminEmailInput.value.trim();
+      if (!email) { alert("✉️ Écris d'abord ton adresse e-mail admin dans le champ du haut, puis appuie sur « Mot de passe oublié ? »."); adminEmailInput.focus(); return; }
+      try {
+        await auth.sendPasswordResetEmail(email);
+        alert("✅ E-mail de réinitialisation envoyé à " + email + ". Ouvre ta boîte mail, clique sur le lien et choisis un nouveau mot de passe. Pense à regarder dans les spams si tu ne le vois pas.");
+      } catch (e) {
+        alert("❌ Envoi impossible : vérifie que l'adresse e-mail est bien celle de ton compte admin.");
+      }
+    });
+
     adminPasswordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') validerPasswordAdmin(); });
     adminEmailInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') validerPasswordAdmin(); });
 
