@@ -2380,12 +2380,64 @@
       });
     }
 
-    function echapperCSV(val, forceTextExcel = false) {
-      const s = String(val ?? '').replace(/"/g, '""');
-      if (forceTextExcel && s !== '') {
-        return `"=""${s}"""`;
-      }
-      return `"${s}"`;
+    function echapperCSV(val) {
+      return String(val ?? '');
+    }
+
+    // Vrai fichier Excel (.xlsx) généré dans l'appli, sans bibliothèque :
+    // accents, guillemets et EAN propres dans Excel et Google Sheets
+    // (le CSV donnait des lettres bizarres, constaté le 28/12/2026).
+    function genererXLSX(lignes) {
+      const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const col = n => { let s=''; n++; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26);} return s; };
+      const largeurs = [12,15,26,16,20,44,10,10,12,12];
+      let sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        + '<cols>' + largeurs.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('') + '</cols>'
+        + '<sheetData>';
+      lignes.forEach((r, ri) => {
+        sheet += `<row r="${ri+1}">`;
+        r.forEach((v, ci) => {
+          const ref = col(ci) + (ri+1);
+          const style = ri === 0 ? ' s="1"' : '';
+          if (ci === 6 && ri > 0 && v !== '' && !isNaN(Number(v))) {
+            sheet += `<c r="${ref}"${style}><v>${Number(v)}</v></c>`;
+          } else {
+            sheet += `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+          }
+        });
+        sheet += '</row>';
+      });
+      sheet += '</sheetData>'
+        + `<autoFilter ref="A1:${col(lignes[0].length-1)}${lignes.length}"/>`
+        + '</worksheet>';
+      const fichiers = {
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+        '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Reliquats" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        'xl/styles.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D2A6B"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>',
+        'xl/worksheets/sheet1.xml': sheet
+      };
+      const enc = new TextEncoder();
+      const tableCRC = [];
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tableCRC[n] = c >>> 0; }
+      const crc32 = bytes => { let c = 0xFFFFFFFF; for (const b of bytes) c = tableCRC[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+      const morceaux = [], central = [];
+      let offset = 0;
+      const u16 = v => [v & 0xFF, (v >> 8) & 0xFF];
+      const u32 = v => [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF];
+      Object.entries(fichiers).forEach(([nom, contenu]) => {
+        const nomBytes = enc.encode(nom), data = enc.encode(contenu), crc = crc32(data);
+        const local = new Uint8Array([0x50,0x4B,0x03,0x04, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nomBytes.length), ...u16(0)]);
+        morceaux.push(local, nomBytes, data);
+        central.push(new Uint8Array([0x50,0x4B,0x01,0x02, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nomBytes.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), nomBytes);
+        offset += local.length + nomBytes.length + data.length;
+      });
+      const tailleCentral = central.reduce((s, m) => s + m.length, 0);
+      const fin = new Uint8Array([0x50,0x4B,0x05,0x06, ...u16(0), ...u16(0), ...u16(Object.keys(fichiers).length), ...u16(Object.keys(fichiers).length), ...u32(tailleCentral), ...u32(offset), ...u16(0)]);
+      return new Blob([...morceaux, ...central, fin], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     }
 
     const btnExportSheets = document.getElementById('btnExportSheets');
@@ -2448,23 +2500,12 @@
             return;
           }
 
-          // Encodage UTF-16LE avec BOM + tabulations : Excel et Google Sheets
-          // lisent les accents correctement (le CSV UTF-8 donnait des lettres
-          // bizarres type Ã© à l'import, constaté le 28/12/2026).
-          const texteExport = lignes.map(r => r.join('\t')).join('\r\n');
-          const octets = new Uint8Array(2 + texteExport.length * 2);
-          octets[0] = 0xFF; octets[1] = 0xFE;
-          for (let i = 0; i < texteExport.length; i++) {
-            const code = texteExport.charCodeAt(i);
-            octets[2 + i * 2] = code & 0xFF;
-            octets[3 + i * 2] = code >> 8;
-          }
-          const blob = new Blob([octets], { type: 'text/csv;charset=utf-16le;' });
+          const blob = genererXLSX(lignes);
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           const dateJour = new Date().toISOString().slice(0, 10);
           a.href = url;
-          a.download = `reliquats-fleux-${dateJour}.csv`;
+          a.download = `reliquats-fleux-${dateJour}.xlsx`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
