@@ -688,14 +688,14 @@
     // plus sont barrées automatiquement, pour qu'Adel le voie tout de suite.
     function barrerRemboursementsTermines() {
       if (!blocNotesTextarea || !estAdmin || !donneesFraichesRecues) return;
-      const numeros = new Set(commandes.map(c => String(c.numero || '').trim().toLowerCase()));
+      const numeros = new Set(commandes.map(c => String(c.numero || '').replace(/\D/g, '')));
       const lignes = (blocNotesTextarea.value || '').split('\n');
       let modifie = false;
       const nouvelles = lignes.map(ligne => {
         if (!/rembourser/i.test(ligne) || ligne.includes('✅')) return ligne;
-        const m = ligne.match(/[Ss]-\d{5,}/g);
+        const m = ligne.match(/\d{5,7}/g);
         if (!m) return ligne;
-        const encoreLa = m.some(n => numeros.has(n.toLowerCase()));
+        const encoreLa = m.some(n => numeros.has(n));
         if (encoreLa) return ligne;
         modifie = true;
         const barre = ligne.split('').map(ch => ch + '\u0336').join('');
