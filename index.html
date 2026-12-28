@@ -2448,8 +2448,18 @@
             return;
           }
 
-          const csvContent = '\uFEFF' + lignes.map(r => r.join(';')).join('\r\n');
-          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          // Encodage UTF-16LE avec BOM + tabulations : Excel et Google Sheets
+          // lisent les accents correctement (le CSV UTF-8 donnait des lettres
+          // bizarres type Ã© à l'import, constaté le 28/12/2026).
+          const texteExport = lignes.map(r => r.join('\t')).join('\r\n');
+          const octets = new Uint8Array(2 + texteExport.length * 2);
+          octets[0] = 0xFF; octets[1] = 0xFE;
+          for (let i = 0; i < texteExport.length; i++) {
+            const code = texteExport.charCodeAt(i);
+            octets[2 + i * 2] = code & 0xFF;
+            octets[3 + i * 2] = code >> 8;
+          }
+          const blob = new Blob([octets], { type: 'text/csv;charset=utf-16le;' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           const dateJour = new Date().toISOString().slice(0, 10);
