@@ -17,7 +17,7 @@
 
   <style>
     :root[data-theme="dark"] {
-      --primary: #ff6b00;
+      --primary: #1d2a6b;
       --primary-hover: #e05e00;
       --secondary: #1e293b;
       --bg: #090d16;
@@ -31,7 +31,7 @@
     }
 
     :root[data-theme="light"] {
-      --primary: #ff6b00;
+      --primary: #1d2a6b;
       --primary-hover: #e05e00;
       --secondary: #e2e8f0;
       --bg: #f8fafc;
@@ -55,7 +55,7 @@
     .logo-container { width: 100%; display: flex; align-items: center; justify-content: center; margin-bottom: 2rem; }
     .home-logo-img { width: 85vw !important; max-width: 420px !important; height: auto !important; max-height: 180px !important; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15)); display: block; }
     .app-subtitle { font-size: 1.1rem; color: var(--subtext); max-width: 480px; margin-bottom: 2rem; line-height: 1.4; }
-    .btn-start { background-color: var(--primary); color: white; border: none; padding: 1rem 2rem; border-radius: 30px; font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4); }
+    .btn-start { background-color: var(--primary); color: white; border: none; padding: 1rem 2rem; border-radius: 30px; font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(29, 42, 107, 0.4); }
 
     #app-screen { display: none; max-width: 1400px; margin: 0 auto; padding: 1rem; }
     header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--border); gap: 0.5rem; }
@@ -71,7 +71,7 @@
 
 
     /* --- Tableau de bord (ajouté le 23/12/2026 à la demande d'Adel) --- */
-    .btn-tableau-bord { background: var(--primary); color: white; border: none; padding: 0.55rem 0.75rem; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.9rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(255, 107, 0, 0.35); }
+    .btn-tableau-bord { background: var(--primary); color: white; border: none; padding: 0.55rem 0.75rem; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.9rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 42, 107, 0.35); }
     .btn-tableau-bord:active { transform: scale(0.97); }
     #sectionTableauBord { display: none; }
     .tb-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -159,14 +159,14 @@
     }
 
     .commande-date-compact { font-size: 0.8rem; color: var(--subtext); margin-top: 0.1rem; }
-    .commande-articles-badge { font-size: 0.8rem; background: rgba(255,107,0,0.15); color: var(--primary); padding: 0.2rem 0.5rem; border-radius: 6px; white-space: nowrap; font-weight: 700; }
+    .commande-articles-badge { font-size: 0.8rem; background: rgba(29,42,107,0.15); color: var(--primary); padding: 0.2rem 0.5rem; border-radius: 6px; white-space: nowrap; font-weight: 700; }
     
     .commande-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
     .btn-edit-small { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.6rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center; }
     .btn-delete-small { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #f43f5e; padding: 0.4rem 0.6rem; border-radius: 8px; font-size: 0.85rem; font-weight: bold; cursor: pointer; text-align: center; }
 
     .section-header-flex { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
-    .badge-count { background: rgba(255, 107, 0, 0.15); color: var(--primary); border: 1px solid rgba(255, 107, 0, 0.4); padding: 0.35rem 0.75rem; border-radius: 30px; font-size: 0.95rem; font-weight: 800; }
+    .badge-count { background: rgba(29, 42, 107, 0.15); color: var(--primary); border: 1px solid rgba(29, 42, 107, 0.4); padding: 0.35rem 0.75rem; border-radius: 30px; font-size: 0.95rem; font-weight: 800; }
 
     /* Vue d'ensemble par Fournisseur */
     #global-view-container { display: none; margin-top: 1rem; }
@@ -239,7 +239,7 @@
     .modal-barcode-badge { background-color: #0284c7; color: #ffffff; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-family: monospace; }
     .modal-qty-badge { background-color: #16a34a; color: #ffffff; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.85rem; }
     .modal-dispo-badge { background-color: #d97706; color: #ffffff; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.85rem; }
-    .modal-article-remarque-box { background: rgba(255, 107, 0, 0.15); color: var(--text); padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-align: center; border: 1px dashed var(--primary); width: 100%; word-break: break-word; }
+    .modal-article-remarque-box { background: rgba(29, 42, 107, 0.15); color: var(--text); padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-align: center; border: 1px dashed var(--primary); width: 100%; word-break: break-word; }
     .modal-article-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; width: 100%; border-top: 1px solid var(--border); padding-top: 0.5rem; margin-top: 0.2rem; }
     .modal-close { position: fixed; top: 15px; right: 15px; color: white; font-size: 1.8rem; font-weight: bold; cursor: pointer; z-index: 1010; background: rgba(0,0,0,0.5); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
 
@@ -260,8 +260,8 @@
       body * { visibility: hidden !important; }
       #print-area, #print-area * { visibility: visible !important; }
       #print-area { display: block !important; position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: auto !important; padding: 0 !important; margin: 0 !important; background: white !important; color: black !important; }
-      .print-title { font-size: 18px; color: #ff6b00; margin-bottom: 2px; font-weight: bold; }
-      .print-subtitle { font-size: 10px; color: #64748b; margin-bottom: 8px; border-bottom: 2px solid #ff6b00; padding-bottom: 3px; }
+      .print-title { font-size: 18px; color: #1d2a6b; margin-bottom: 2px; font-weight: bold; }
+      .print-subtitle { font-size: 10px; color: #64748b; margin-bottom: 8px; border-bottom: 2px solid #1d2a6b; padding-bottom: 3px; }
       .print-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; page-break-inside: avoid; }
       .print-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; page-break-inside: avoid; break-inside: avoid; background: #ffffff; }
       .print-photos-flex { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -2113,7 +2113,7 @@
           ${item.codeBarre ? `<div style="font-size:0.80rem; font-family:monospace;">EAN: ${item.codeBarre}</div>` : ''}
           <div style="font-size:0.85rem; color:#16a34a; font-weight:bold;">Quantité totale : ${item.quantiteTotale}</div>
           ${item.dateDispo ? `<div style="font-size:0.80rem; color:#d97706;">Dispo: ${item.dateDispo}</div>` : ''}
-          ${item.remarqueArticle ? `<div style="font-size:0.80rem; background:rgba(255,107,0,0.1); padding:0.3rem; border-radius:4px;">💬 ${item.remarqueArticle}</div>` : ''}
+          ${item.remarqueArticle ? `<div style="font-size:0.80rem; background:rgba(29,42,107,0.1); padding:0.3rem; border-radius:4px;">💬 ${item.remarqueArticle}</div>` : ''}
           ${adminActionsHtml}
         `;
         card._groupData = item;
