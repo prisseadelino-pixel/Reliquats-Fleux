@@ -681,6 +681,33 @@
       if (modifie) { blocNotesTextarea.value = texte; mettreAJourCompteurBlocNotes(); sauvegarderBlocNotes(texte); }
     }
 
+
+    // Remboursements du bloc-notes (demandé par Adel le 28/12/2026) :
+    // après une mise à jour des reliquats, les lignes du bloc-notes marquées
+    // « à rembourser » avec un numéro de commande dont le reliquat n'existe
+    // plus sont barrées automatiquement, pour qu'Adel le voie tout de suite.
+    function barrerRemboursementsTermines() {
+      if (!blocNotesTextarea || !estAdmin || !donneesFraichesRecues) return;
+      const numeros = new Set(commandes.map(c => String(c.numero || '').trim().toLowerCase()));
+      const lignes = (blocNotesTextarea.value || '').split('\n');
+      let modifie = false;
+      const nouvelles = lignes.map(ligne => {
+        if (!/rembourser/i.test(ligne) || ligne.includes('✅')) return ligne;
+        const m = ligne.match(/[Ss]-\d{5,}/g);
+        if (!m) return ligne;
+        const encoreLa = m.some(n => numeros.has(n.toLowerCase()));
+        if (encoreLa) return ligne;
+        modifie = true;
+        const barre = ligne.split('').map(ch => ch + '\u0336').join('');
+        return '✅ ' + barre + ' (reliquat terminé)';
+      });
+      if (modifie) {
+        blocNotesTextarea.value = nouvelles.join('\n');
+        mettreAJourCompteurBlocNotes();
+        sauvegarderBlocNotes(blocNotesTextarea.value);
+      }
+    }
+
     if (blocNotesTextarea) {
       try {
         const localNote = localStorage.getItem('reliquats_bloc_notes');
@@ -696,7 +723,7 @@
         const val = snapshot.val();
         let noteEnAttente = false;
         try { noteEnAttente = localStorage.getItem('reliquats_bloc_notes_en_attente') === '1'; } catch(e) {}
-        if (noteEnAttente && enLigne) { ajouterAnomaliesJennyfer(); }
+        if (noteEnAttente && enLigne) { ajouterAnomaliesJennyfer(); barrerRemboursementsTermines(); }
         else if (val !== null && val !== undefined) {
           const remoteText = String(val);
           if (remoteText !== blocNotesTextarea.value) {
@@ -707,9 +734,9 @@
             if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
             isSyncingNoteFromCloud = false;
           }
-          ajouterAnomaliesJennyfer();
+          ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
         } else {
-          ajouterAnomaliesJennyfer();
+          ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
         }
           }, () => { blocNotesSyncActive = false; });
         } else if (!user && blocNotesSyncActive) {
@@ -1176,6 +1203,7 @@
         rafraichirAffichageActuel();
         mettreAJourIndicateurConnexion();
         sauvegarderCopieLocaleCommandes();
+        if (typeof barrerRemboursementsTermines === "function") barrerRemboursementsTermines();
         if (modal.style.display === "flex" && activeModalCmdId !== null) {
           const updatedCmd = commandes.find(c => c.id === activeModalCmdId);
           if (updatedCmd) ouvrirModal(updatedCmd);
