@@ -665,6 +665,22 @@
       });
     }
 
+
+    // Anomalies relevées par Jennyfer, ajoutées au bloc-notes à la connexion admin
+    // (demandé par Adel le 28/12/2026 : « quand tu trouves une anomalie marque le moi dans le bloc note »).
+    const ANOMALIES_JENNYFER = [
+      "⚠️ Anomalie Jennyfer (28/12/2026) : lampe de table Serax B0425105-801 (commande S-113363) — ton reliquat dit « Noir », la fiche fleux.com du même code-barres 5400959119702 dit « Gris Anthracite ». Photo de cette fiche mise dans l'appli, à vérifier."
+    ];
+    function ajouterAnomaliesJennyfer() {
+      if (!blocNotesTextarea) return;
+      let texte = blocNotesTextarea.value || '';
+      let modifie = false;
+      ANOMALIES_JENNYFER.forEach(a => {
+        if (!texte.includes(a.slice(0, 60))) { texte = (texte ? texte.replace(/\s+$/, '') + "\n\n" : '') + a; modifie = true; }
+      });
+      if (modifie) { blocNotesTextarea.value = texte; mettreAJourCompteurBlocNotes(); sauvegarderBlocNotes(texte); }
+    }
+
     if (blocNotesTextarea) {
       try {
         const localNote = localStorage.getItem('reliquats_bloc_notes');
@@ -690,6 +706,7 @@
             mettreAJourCompteurBlocNotes();
             if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
             isSyncingNoteFromCloud = false;
+            ajouterAnomaliesJennyfer();
           }
         }
           }, () => { blocNotesSyncActive = false; });
