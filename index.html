@@ -689,20 +689,23 @@
     function barrerRemboursementsTermines() {
       if (!blocNotesTextarea || !estAdmin || !donneesFraichesRecues) return;
       const numeros = new Set(commandes.map(c => String(c.numero || '').replace(/\D/g, '')));
-      const lignes = (blocNotesTextarea.value || '').split('\n');
+      const texte = blocNotesTextarea.value || '';
+      // Paragraphes séparés par une ligne vide ; un paragraphe parlant de
+      // remboursement voit chacun de ses numéros barré individuellement
+      // si le reliquat correspondant n'existe plus.
+      const paragraphes = texte.split(/\n\s*\n/);
       let modifie = false;
-      const nouvelles = lignes.map(ligne => {
-        if (!/rembourser/i.test(ligne) || ligne.includes('✅')) return ligne;
-        const m = ligne.match(/\d{5,7}/g);
-        if (!m) return ligne;
-        const encoreLa = m.some(n => numeros.has(n));
-        if (encoreLa) return ligne;
-        modifie = true;
-        const barre = ligne.split('').map(ch => ch + '\u0336').join('');
-        return '✅ ' + barre + ' (reliquat terminé)';
+      const nouveaux = paragraphes.map(par => {
+        if (!/rembours/i.test(par)) return par;
+        return par.replace(/[Ss]-\d{5,7}|\b\d{5,7}\b/g, (num) => {
+          const chiffres = num.replace(/\D/g, '');
+          if (numeros.has(chiffres)) return num;
+          modifie = true;
+          return '✅ ' + num.split('').map(ch => ch + '\u0336').join('');
+        });
       });
       if (modifie) {
-        blocNotesTextarea.value = nouvelles.join('\n');
+        blocNotesTextarea.value = nouveaux.join('\n\n');
         mettreAJourCompteurBlocNotes();
         sauvegarderBlocNotes(blocNotesTextarea.value);
       }
