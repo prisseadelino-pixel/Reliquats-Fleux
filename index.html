@@ -696,7 +696,7 @@
         const val = snapshot.val();
         let noteEnAttente = false;
         try { noteEnAttente = localStorage.getItem('reliquats_bloc_notes_en_attente') === '1'; } catch(e) {}
-        if (noteEnAttente && enLigne) { sauvegarderBlocNotes(blocNotesTextarea.value); }
+        if (noteEnAttente && enLigne) { ajouterAnomaliesJennyfer(); }
         else if (val !== null && val !== undefined) {
           const remoteText = String(val);
           if (remoteText !== blocNotesTextarea.value) {
@@ -706,8 +706,10 @@
             mettreAJourCompteurBlocNotes();
             if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
             isSyncingNoteFromCloud = false;
-            ajouterAnomaliesJennyfer();
           }
+          ajouterAnomaliesJennyfer();
+        } else {
+          ajouterAnomaliesJennyfer();
         }
           }, () => { blocNotesSyncActive = false; });
         } else if (!user && blocNotesSyncActive) {
