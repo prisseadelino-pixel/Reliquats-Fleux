@@ -3,8 +3,8 @@
   "short_name": "Reliquats",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#ff6b00",
+  "background_color": "#101c3f",
+  "theme_color": "#101c3f",
   "icons": [
     {
       "src": "https://i49.servimg.com/u/f49/11/31/89/70/img_2010.jpg?v=2",
