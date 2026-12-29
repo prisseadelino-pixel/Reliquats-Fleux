@@ -19,6 +19,7 @@
   <style>
     :root[data-theme="dark"] {
       --primary: #1d2a6b;
+      --primary-text: #ffffff;
       --primary-hover: #2a3763;
       --secondary: #1e293b;
       --bg: #090d16;
@@ -33,6 +34,7 @@
 
     :root[data-theme="light"] {
       --primary: #1d2a6b;
+      --primary-text: #1d2a6b;
       --primary-hover: #2a3763;
       --secondary: #e2e8f0;
       --bg: #f8fafc;
@@ -56,7 +58,7 @@
     .logo-container { width: 100%; display: flex; align-items: center; justify-content: center; margin-bottom: 2rem; }
     .home-logo-img { width: 85vw !important; max-width: 420px !important; height: auto !important; max-height: 180px !important; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15)); display: block; }
     .app-subtitle { font-size: 1.1rem; color: var(--subtext); max-width: 480px; margin-bottom: 2rem; line-height: 1.4; }
-    .btn-start { background-color: var(--primary); color: white; border: none; padding: 1rem 2rem; border-radius: 30px; font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(29, 42, 107, 0.4); }
+    .btn-start { background-color: var(--primary-text); color: white; border: none; padding: 1rem 2rem; border-radius: 30px; font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(29, 42, 107, 0.4); }
 
     #app-screen { display: none; max-width: 1400px; margin: 0 auto; padding: 1rem; }
     header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--border); gap: 0.5rem; }
@@ -76,7 +78,7 @@
     .btn-tableau-bord:active { transform: scale(0.97); }
     #sectionTableauBord { display: none; }
     .tb-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
-    .tb-title { font-size: 1.15rem; color: var(--primary); font-weight: 800; }
+    .tb-title { font-size: 1.15rem; color: var(--primary-text); font-weight: 800; }
     .tb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.25rem; }
     @media (min-width: 900px) { .tb-grid { grid-template-columns: repeat(4, 1fr); } }
     .tb-card { background: var(--container-bg); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; }
@@ -95,7 +97,7 @@
     .card { background: var(--card-bg); border-radius: var(--radius); padding: 1.25rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid var(--border); margin-bottom: 1.5rem; }
     .search-box { display: flex; gap: 0.5rem; align-items: center; }
     .search-box input { flex: 1; background: var(--input-bg); }
-    .btn-search { background-color: var(--primary); color: white; border: none; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-search { background-color: var(--primary-text); color: white; border: none; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 
     .form-group { margin-bottom: 1rem; }
     .photo-box-container { background: var(--container-bg); padding: 0.85rem; border-radius: 10px; border: 1px dashed var(--border); margin-bottom: 1rem; position: relative; }
@@ -105,12 +107,12 @@
     .photoPreview { max-height: 200px; border-radius: 8px; border: 1px solid var(--border); display: block; background: rgba(0,0,0,0.1); }
     .btn-suppr-photo-interne { position: absolute; top: 8px; right: 8px; background: rgba(244, 63, 94, 0.9); color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; }
     .camera-controls { display: flex; gap: 0.5rem; }
-    button.btn-main { background-color: var(--primary); color: white; border: none; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 1rem; }
+    button.btn-main { background-color: var(--primary-text); color: white; border: none; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 1rem; }
     button.btn-secondary { background-color: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; }
 
     /* --- Bloc-notes / Mémos --- */
     .notepad-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap; }
-    .notepad-title { font-size: 1.05rem; color: var(--primary); font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+    .notepad-title { font-size: 1.05rem; color: var(--primary-text); font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
     .notepad-textarea { min-height: 150px; resize: vertical; line-height: 1.45; font-size: 0.95rem; background: var(--input-bg); }
     .notepad-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--subtext); }
     .btn-clear-note { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.35); color: #f43f5e; padding: 0.3rem 0.65rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
@@ -144,30 +146,30 @@
     .btn-status-toggle.active-controle { background: rgba(2, 132, 199, 0.25); border-color: #0284c7; color: #38bdf8; }
 
     .btn-quick-gallery { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.35rem 0.65rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; transition: all 0.1s; }
-    .btn-quick-gallery:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-quick-gallery:hover { border-color: var(--primary-text); color: var(--primary-text); }
     .btn-quick-gallery:active { transform: scale(0.95); }
 
-    .commande-select-checkbox { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; }
+    .commande-select-checkbox { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary-text); flex-shrink: 0; }
     .commande-main-btn { display: flex; align-items: center; gap: 0.75rem; flex-grow: 1; min-width: 0; cursor: pointer; }
     
     .commande-num-badge { 
       font-weight: bold; 
       font-size: 0.95rem; 
-      color: var(--primary); 
+      color: var(--primary-text); 
       word-break: normal; 
       white-space: normal; 
       line-height: 1.35; 
     }
 
     .commande-date-compact { font-size: 0.8rem; color: var(--subtext); margin-top: 0.1rem; }
-    .commande-articles-badge { font-size: 0.8rem; background: rgba(29,42,107,0.15); color: var(--primary); padding: 0.2rem 0.5rem; border-radius: 6px; white-space: nowrap; font-weight: 700; }
+    .commande-articles-badge { font-size: 0.8rem; background: rgba(174,186,221,0.25); color: var(--primary-text); padding: 0.2rem 0.5rem; border-radius: 6px; white-space: nowrap; font-weight: 700; }
     
     .commande-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
     .btn-edit-small { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.6rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center; }
     .btn-delete-small { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #f43f5e; padding: 0.4rem 0.6rem; border-radius: 8px; font-size: 0.85rem; font-weight: bold; cursor: pointer; text-align: center; }
 
     .section-header-flex { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
-    .badge-count { background: rgba(29, 42, 107, 0.15); color: var(--primary); border: 1px solid rgba(29, 42, 107, 0.4); padding: 0.35rem 0.75rem; border-radius: 30px; font-size: 0.95rem; font-weight: 800; }
+    .badge-count { background: rgba(174, 186, 221, 0.25); color: var(--primary-text); border: 1px solid rgba(174, 186, 221, 0.5); padding: 0.35rem 0.75rem; border-radius: 30px; font-size: 0.95rem; font-weight: 800; }
 
     /* Vue d'ensemble par Fournisseur */
     #global-view-container { display: none; margin-top: 1rem; }
@@ -177,7 +179,7 @@
     .global-card.controle { background: rgba(2, 132, 199, 0.12); border: 1px solid rgba(2, 132, 199, 0.5); }
     .global-card img { width: 100%; height: 180px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,0.1); }
     .global-card-top-row { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 0.5rem; }
-    .global-article-checkbox { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .global-article-checkbox { width: 20px; height: 20px; accent-color: var(--primary-text); cursor: pointer; flex-shrink: 0; }
     .global-card-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 0.5rem; }
 
     @media (min-width: 900px) {
@@ -345,7 +347,7 @@
         <!-- Section de préparation -->
         <section class="card" id="sectionPreparation" style="display: none;">
           <div id="enteteFormulaireReliquats" style="display:flex; justify-content:space-between; align-items:center;">
-            <h2 id="formTitle" style="font-size: 1.1rem; color:var(--primary);">Nvx reliquats</h2>
+            <h2 id="formTitle" style="font-size: 1.1rem; color:var(--primary-text);">Nvx reliquats</h2>
             <button type="button" id="btnNouvelleCommande" aria-expanded="false" style="background:var(--primary); color:white; border:none; padding:0.4rem 0.8rem; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.85rem;">➕ Nvx reliquats</button>
           </div>
 
@@ -363,7 +365,7 @@
           <div id="articlesContainer"></div>
 
           <div style="margin-bottom: 1rem; text-align: center;">
-            <button type="button" id="btnAjouterArticle" style="background: transparent; border: 2px dashed var(--border); color: var(--primary); padding: 0.75rem; border-radius: 10px; font-weight: 700; width: 100%; cursor: pointer;">
+            <button type="button" id="btnAjouterArticle" style="background: transparent; border: 2px dashed var(--border); color: var(--primary-text); padding: 0.75rem; border-radius: 10px; font-weight: 700; width: 100%; cursor: pointer;">
               ➕ Ajouter un article pour cette commande
             </button>
           </div>
@@ -426,7 +428,7 @@
           <!-- Vue d'ensemble par Fournisseur avec regroupement des articles identiques -->
           <div id="global-view-container">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; flex-wrap: wrap; gap: 0.5rem; background: var(--input-bg); padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="globalViewTitle" style="font-weight: bold; color: var(--primary);">Aperçu global par Fournisseur</span>
+              <span id="globalViewTitle" style="font-weight: bold; color: var(--primary-text);">Aperçu global par Fournisseur</span>
               <div style="display: flex; gap: 0.5rem;">
                 <button class="btn-select-all" id="btnSelectAllGlobal" type="button">☑️ Tout cocher</button>
                 <button class="btn-pdf" id="btnExportPDFGlobal" type="button">📄 Exporter PDF (Sélection)</button>
@@ -458,7 +460,7 @@
   <!-- Modale de collage -->
   <div id="pasteModal" class="modal" style="display: none; z-index: 3000;">
     <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: 90%; max-width: 600px; display: flex; flex-direction: column; gap: 1rem; margin: auto;">
-      <h3 style="color: var(--primary); font-size: 1.1rem;">📋 Coller un tableau Excel</h3>
+      <h3 style="color: var(--primary-text); font-size: 1.1rem;">📋 Coller un tableau Excel</h3>
       <p style="font-size: 0.85rem; color: var(--subtext);">Colle directement les lignes de ton tableau Excel (les 9 colonnes seront lues) :</p>
       <textarea id="pasteTextarea" rows="8" placeholder="Colle ton tableau ici (Ctrl+V)..." style="width: 100%; font-family: monospace; font-size: 0.85rem; padding: 0.5rem;"></textarea>
       <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
@@ -479,7 +481,7 @@
 
   <div id="adminLoginModal" class="modal" style="display: none; z-index: 2000;">
     <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: 100%; max-width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 1rem; margin: auto;">
-      <h3 style="color: var(--primary); font-size: 1.1rem; text-align: center;">🔒 Accès Administrateur</h3>
+      <h3 style="color: var(--primary-text); font-size: 1.1rem; text-align: center;">🔒 Accès Administrateur</h3>
       <input type="email" id="adminEmailInput" placeholder="Adresse e-mail admin" autocomplete="username" style="width: 100%;">
       <div style="position: relative;">
         <input type="password" id="adminPasswordInput" placeholder="Mot de passe admin" autocomplete="off" style="padding-right: 2.8rem; width: 100%;">
@@ -487,7 +489,7 @@
       </div>
       <div style="display: flex; gap: 0.5rem;">
         <button type="button" class="btn-main" id="btnSubmitAdminLogin" style="flex: 1;">Valider</button>
-        <button type="button" class="btn-secondary" id="btnCancelAdminLogin" style="flex: 1;">Annuler</button></div><button type="button" id="btnForgotPassword" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:.9rem;text-decoration:underline;padding:2px;">Mot de passe oublié ?</button><div style="display:none;">
+        <button type="button" class="btn-secondary" id="btnCancelAdminLogin" style="flex: 1;">Annuler</button></div><button type="button" id="btnForgotPassword" style="background:none;border:none;color:var(--primary-text);cursor:pointer;font-size:.9rem;text-decoration:underline;padding:2px;">Mot de passe oublié ?</button><div style="display:none;">
       </div>
     </div>
   </div>
@@ -2172,7 +2174,7 @@
         card.innerHTML = `
           ${item.photo ? `<img src="${item.photo}">` : ''}
           <div class="global-card-top-row">
-            <div style="font-size:0.85rem; font-weight:bold; color:var(--primary); word-break:break-all;">Commandes: ${displayNums} ${isUrgent ? '⚠️' : ''} ${isControle ? '🔍' : ''}</div>
+            <div style="font-size:0.85rem; font-weight:bold; color:var(--primary-text); word-break:break-all;">Commandes: ${displayNums} ${isUrgent ? '⚠️' : ''} ${isControle ? '🔍' : ''}</div>
             <input type="checkbox" class="global-article-checkbox" data-group-index="${index}">
           </div>
           ${item.boutique ? `<div style="font-size:0.80rem; color:var(--subtext);">Boutique: ${item.boutique}</div>` : ''}
