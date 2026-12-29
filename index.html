@@ -58,7 +58,7 @@
     .logo-container { width: 100%; display: flex; align-items: center; justify-content: center; margin-bottom: 2rem; }
     .home-logo-img { width: 85vw !important; max-width: 420px !important; height: auto !important; max-height: 180px !important; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15)); display: block; }
     .app-subtitle { font-size: 1.1rem; color: var(--subtext); max-width: 480px; margin-bottom: 2rem; line-height: 1.4; }
-    .btn-start { background-color: var(--primary-text); color: white; border: none; padding: 1rem 2rem; border-radius: 30px; font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(29, 42, 107, 0.4); }
+    .btn-start { background-color: var(--primary); color: white; border: none; padding: 1rem 2rem; border-radius: 30px; font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(29, 42, 107, 0.4); }
 
     #app-screen { display: none; max-width: 1400px; margin: 0 auto; padding: 1rem; }
     header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--border); gap: 0.5rem; }
@@ -97,7 +97,7 @@
     .card { background: var(--card-bg); border-radius: var(--radius); padding: 1.25rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid var(--border); margin-bottom: 1.5rem; }
     .search-box { display: flex; gap: 0.5rem; align-items: center; }
     .search-box input { flex: 1; background: var(--input-bg); }
-    .btn-search { background-color: var(--primary-text); color: white; border: none; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-search { background-color: var(--primary); color: white; border: none; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 
     .form-group { margin-bottom: 1rem; }
     .photo-box-container { background: var(--container-bg); padding: 0.85rem; border-radius: 10px; border: 1px dashed var(--border); margin-bottom: 1rem; position: relative; }
@@ -107,7 +107,7 @@
     .photoPreview { max-height: 200px; border-radius: 8px; border: 1px solid var(--border); display: block; background: rgba(0,0,0,0.1); }
     .btn-suppr-photo-interne { position: absolute; top: 8px; right: 8px; background: rgba(244, 63, 94, 0.9); color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; }
     .camera-controls { display: flex; gap: 0.5rem; }
-    button.btn-main { background-color: var(--primary-text); color: white; border: none; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 1rem; }
+    button.btn-main { background-color: var(--primary); color: white; border: none; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 1rem; }
     button.btn-secondary { background-color: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; }
 
     /* --- Bloc-notes / Mémos --- */
@@ -699,11 +699,15 @@
       let modifie = false;
       const nouveaux = paragraphes.map(par => {
         if (!/rembours/i.test(par)) return par;
-        return par.replace(/[Ss]-\d{5,7}|\b\d{5,7}\b/g, (num) => {
+        // Nettoyer d'anciens barrés illisibles (caractère combinant)
+        let propre = par.replace(/\u0336/g, '');
+        if (propre !== par) modifie = true;
+        return propre.replace(/[Ss]-\d{5,7}|\b\d{5,7}\b/g, (num, decalage, chaine) => {
           const chiffres = num.replace(/\D/g, '');
           if (numeros.has(chiffres)) return num;
+          if (chaine.slice(Math.max(0, decalage - 3), decalage).includes('✅')) return num;
           modifie = true;
-          return '✅ ' + num.split('').map(ch => ch + '\u0336').join('');
+          return '✅ ' + num + ' (terminé)';
         });
       });
       if (modifie) {
