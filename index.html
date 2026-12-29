@@ -278,14 +278,17 @@
     .header-title { color:#fff; font-family:'Archivo',system-ui,sans-serif; font-size:1.65rem; font-weight:800; line-height:1.05; margin:0; white-space:nowrap; }
     .header-subtitle { color:#aebadd; font-family:'Archivo',system-ui,sans-serif; font-size:.9rem; margin-top:.2rem; }
     .header-controls { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; flex:1 1 auto; }
-    header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger { background:#2a3763; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; box-shadow:none; white-space:nowrap; }
+    header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-theme { background:#2a3763; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; box-shadow:none; white-space:nowrap; cursor:pointer; }
+    header .btn-theme { padding:.65rem .8rem; font-size:1rem; line-height:1; }
+    header .btn-theme:active { transform:scale(.97); }
     header .dropdown-menu { max-width:calc(100vw - 2rem); }
     @media (max-width:640px) {
       header { padding:.75rem .8rem; gap:.55rem; }
       .header-title { font-size:1.35rem; }
       .header-subtitle { font-size:.82rem; }
       .header-controls { justify-content:flex-start; }
-      header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-clients { padding:.55rem .7rem; font-size:.88rem; border-radius:12px; }
+      header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-clients, header .btn-theme { padding:.55rem .7rem; font-size:.88rem; border-radius:12px; }
+      header .btn-theme { font-size:1rem; }
     }
 
     /* --- Clients (maquette approuvée par Adel le 29/12/2026) --- */
@@ -344,10 +347,10 @@
         <button class="btn-nav-home" id="btnRetourAccueil" type="button">🏠 Accueil</button>
         <button class="btn-tableau-bord" id="btnTableauBord" type="button">📊 Tableau de bord</button>
         <button class="btn-clients" id="btnClients" type="button">👥 Clients</button>
+        <button class="btn-theme" id="btnToggleTheme" type="button" title="Mode sombre / clair" aria-label="Mode sombre / clair">🌙</button>
         <button class="btn-menu-hamburger" id="btnMenu" type="button" title="Menu options">☰</button>
         
         <div class="dropdown-menu" id="dropdownMenu">
-          <button class="dropdown-item" id="btnToggleTheme" type="button">☀️ Mode Clair / Sombre</button>
           <button class="dropdown-item" id="btnToggleAdmin" type="button">🔒 Mode Admin : OFF</button>
           
           <div id="adminMenuOptions" style="display: none;">
@@ -961,14 +964,19 @@
     const savedTheme = localStorage.getItem('reliquats_theme') || 'dark';
     htmlRoot.setAttribute('data-theme', savedTheme);
     if (btnToggleTheme) {
-      btnToggleTheme.innerHTML = savedTheme === 'dark' ? "🌙 Mode Sombre (Actif)" : "☀️ Mode Clair (Actif)";
+      const majBoutonTheme = (theme) => {
+        btnToggleTheme.innerHTML = theme === 'dark' ? "🌙" : "☀️";
+        const libelle = theme === 'dark' ? "Mode sombre actif, passer en mode clair" : "Mode clair actif, passer en mode sombre";
+        btnToggleTheme.title = libelle;
+        btnToggleTheme.setAttribute('aria-label', libelle);
+      };
+      majBoutonTheme(savedTheme);
       btnToggleTheme.addEventListener('click', () => {
         const currentTheme = htmlRoot.getAttribute('data-theme');
         const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
         htmlRoot.setAttribute('data-theme', newTheme);
         localStorage.setItem('reliquats_theme', newTheme);
-        btnToggleTheme.innerHTML = newTheme === 'dark' ? "🌙 Mode Sombre (Actif)" : "☀️ Mode Clair (Actif)";
-        document.getElementById('dropdownMenu').classList.remove('show');
+        majBoutonTheme(newTheme);
       });
     }
 
