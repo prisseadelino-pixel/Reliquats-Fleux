@@ -2506,6 +2506,16 @@
             return;
           }
 
+          // Tri fournisseur puis désignation : les mêmes articles se suivent
+          // (ex. TAPIS JILL TIGER L puis S), demandé le 29/12/2026.
+          const entete = lignes.shift();
+          lignes.sort((a, b) =>
+            String(a[2]).localeCompare(String(b[2]), 'fr', { sensitivity: 'base' }) ||
+            String(a[5]).localeCompare(String(b[5]), 'fr', { sensitivity: 'base', numeric: true }) ||
+            String(a[1]).localeCompare(String(b[1]), 'fr', { numeric: true })
+          );
+          lignes.unshift(entete);
+
           const blob = genererXLSX(lignes);
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
