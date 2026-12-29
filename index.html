@@ -286,7 +286,14 @@
       header { padding:.75rem .8rem; gap:.55rem; }
       .header-title { font-size:1.35rem; }
       .header-subtitle { font-size:.82rem; }
-      .header-controls { justify-content:flex-start; }
+      .header-controls { justify-content:flex-start; flex-basis:100%; }
+      /* Mobile (29/12/2026, demande d'Adel) : ligne 1 Accueil / menu / mode sombre-clair, ligne 2 Tableau de bord / Clients */
+      header .btn-nav-home { order:1; }
+      header .btn-menu-hamburger { order:2; }
+      header .btn-theme { order:3; }
+      .header-controls::before { content:""; order:4; flex-basis:100%; height:0; margin:-.45rem 0; }
+      header .btn-tableau-bord { order:5; }
+      header .btn-clients { order:6; }
       header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-clients, header .btn-theme { padding:.55rem .7rem; font-size:.88rem; border-radius:12px; }
       header .btn-theme { font-size:1rem; }
     }
