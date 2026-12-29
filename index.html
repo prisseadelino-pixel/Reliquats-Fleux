@@ -278,6 +278,40 @@
     .header-title { color:#fff; font-family:'Archivo',system-ui,sans-serif; font-size:1.9rem; font-weight:800; line-height:1.05; margin:0; }
     .header-subtitle { color:#aebadd; font-family:'Archivo',system-ui,sans-serif; font-size:.95rem; margin-top:.25rem; }
     header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger { background:#2a3763; color:#fff; border:none; border-radius:14px; padding:.8rem 1rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; box-shadow:none; }
+
+    /* --- Clients (maquette approuvée par Adel le 29/12/2026) --- */
+    header .btn-clients { background:#0f766e; color:#fff; border:none; border-radius:14px; padding:.8rem 1rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; cursor:pointer; white-space:nowrap; }
+    header .btn-clients:active { transform:scale(.97); }
+    #sectionClients { display:none; }
+    .clients-barre { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .clients-barre input { flex:1; min-width:200px; }
+    .clients-barre select { width:auto; }
+    .clients-grille { display:grid; grid-template-columns:1fr; gap:.8rem; }
+    @media (min-width:900px) { .clients-grille { grid-template-columns:1fr 1fr; } }
+    .client-carte { background:var(--container-bg); border:1px solid var(--border); border-radius:12px; padding:1rem; display:flex; flex-direction:column; gap:.45rem; }
+    .client-entete { display:flex; justify-content:space-between; gap:.6rem; align-items:flex-start; }
+    .client-nom { font-size:1.15rem; font-weight:800; word-break:break-word; }
+    .client-boutique { color:var(--subtext); font-size:.88rem; }
+    .client-numero-col { display:flex; flex-direction:column; align-items:flex-end; gap:.35rem; flex-shrink:0; }
+    .client-numero { background:var(--primary); color:#fff; font-weight:800; padding:.3rem .6rem; border-radius:8px; white-space:nowrap; }
+    .btn-client-liste { background:var(--card-bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:.35rem .6rem; cursor:pointer; font-size:1rem; }
+    .client-coord { font-size:.95rem; word-break:break-word; }
+    .client-coord a { color:var(--primary-text); font-weight:600; text-decoration:none; }
+    .client-attente { background:rgba(15,118,110,.18); border:1px solid rgba(15,118,110,.45); border-radius:10px; padding:.55rem .7rem; font-size:.9rem; }
+    .client-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.2rem; }
+    .btn-client-appeler, .btn-client-email, .btn-client-modifier { flex:1; min-width:105px; text-align:center; border:none; border-radius:10px; padding:.65rem .8rem; font-weight:700; cursor:pointer; text-decoration:none; font-size:.92rem; }
+    .btn-client-appeler { background:#0f766e; color:#fff; }
+    .btn-client-email { background:var(--primary); color:#fff; }
+    .btn-client-modifier { background:var(--secondary); color:var(--text); border:1px solid var(--border); }
+    .btn-client-inactif { opacity:.45; pointer-events:none; }
+    .client-liste-commande { border:1px solid var(--border); border-radius:10px; padding:.7rem; display:flex; flex-direction:column; gap:.4rem; }
+    .client-liste-titre { font-weight:800; font-size:.92rem; }
+    .client-ligne-recu { background:rgba(22,163,74,.16); border-left:4px solid #16a34a; border-radius:6px; padding:.45rem .6rem; font-size:.9rem; }
+    .client-ligne-reliquat { background:rgba(244,63,94,.16); border-left:4px solid #f43f5e; border-radius:6px; padding:.45rem .6rem; font-size:.9rem; font-weight:600; }
+    .client-note { color:var(--subtext); font-size:.85rem; line-height:1.45; }
+    .client-form { display:flex; flex-direction:column; gap:.55rem; border-top:1px solid var(--border); padding-top:.7rem; margin-top:.2rem; }
+    .client-form label { margin-bottom:.15rem; }
+    .clients-verrou { text-align:center; padding:2rem 1rem; color:var(--subtext); font-size:1rem; line-height:1.5; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -300,6 +334,7 @@
       <div class="header-controls">
         <button class="btn-nav-home" id="btnRetourAccueil" type="button">🏠 Accueil</button>
         <button class="btn-tableau-bord" id="btnTableauBord" type="button">📊 Tableau de bord</button>
+        <button class="btn-clients" id="btnClients" type="button">👥 Clients</button>
         <button class="btn-menu-hamburger" id="btnMenu" type="button" title="Menu options">☰</button>
         
         <div class="dropdown-menu" id="dropdownMenu">
@@ -324,6 +359,32 @@
       </div>
       <div id="tableauBordContenu">
         <p style="text-align:center; color:var(--subtext); padding:1rem;">Chargement en cours...</p>
+      </div>
+    </section>
+
+
+    <section class="card" id="sectionClients">
+      <div class="tb-header">
+        <span class="tb-title">👥 Clients</span>
+        <button class="btn-nav-home" id="btnRetourReliquatsClients" type="button">📋 Retour aux reliquats</button>
+      </div>
+      <div id="clientsVerrou" class="clients-verrou" style="display:none;">🔒 Connecte-toi en admin pour voir les clients.<br>Les coordonnées des clients ne sont visibles qu'en mode admin.</div>
+      <div id="clientsContenuAdmin" style="display:none;">
+        <p class="client-note" id="clientsAide" style="margin-bottom:.8rem;"></p>
+        <div class="clients-barre">
+          <input type="text" id="rechercheClients" placeholder="🔍 Rechercher un client, un téléphone, un n° de commande..." autocomplete="off">
+          <select id="triClients" title="Trier les clients">
+            <option value="recent">Commande récente</option>
+            <option value="az">Nom A → Z</option>
+          </select>
+        </div>
+        <div class="clients-barre">
+          <button type="button" class="btn-tb-voir-tout" id="btnExporterClients">⬇️ Exporter les coordonnées</button>
+          <button type="button" class="btn-tb-voir-tout" id="btnImporterClients">⬆️ Importer les coordonnées</button>
+          <input type="file" id="fichierImporterClients" accept=".json,application/json" style="display:none;">
+          <span class="client-note" id="clientsStatutStockage"></span>
+        </div>
+        <div class="clients-grille" id="grilleClients"></div>
       </div>
     </section>
 
@@ -520,6 +581,7 @@
     let modeEditionId = null;
     let vueGlobaleActive = false;
     let tableauBordActif = false;
+    let clientsActif = false;
     let tableauBordTousFournisseurs = false;
     let quickGalleryTarget = null;
     let activeModalCmdId = null;
@@ -988,6 +1050,7 @@
     }
 
     function fermerVuesSecondaires() {
+      if (typeof basculerClients === 'function') basculerClients(false, false);
       if (typeof basculerTableauBord === 'function') basculerTableauBord(false, false);
       if (typeof basculerFormulaireReliquats === 'function') basculerFormulaireReliquats(false);
       vueGlobaleActive = false;
@@ -1546,6 +1609,7 @@
       trierEtAfficherGalerie();
       if (vueGlobaleActive) afficherVueGlobale();
       if (tableauBordActif) afficherTableauBord();
+      if (clientsActif && typeof afficherClients === 'function') afficherClients();
     }
 
     function trierEtAfficherGalerie() {
@@ -1649,6 +1713,7 @@
     }
 
     function basculerTableauBord(ouvrir, defiler = true) {
+      if (ouvrir && clientsActif) basculerClients(false, false);
       tableauBordActif = ouvrir;
       const section = document.getElementById('sectionTableauBord');
       const layout = document.getElementById('mainLayout');
@@ -1690,6 +1755,269 @@
     if (btnTableauBord) btnTableauBord.addEventListener('click', () => basculerTableauBord(!tableauBordActif));
     const btnRetourReliquats = document.getElementById('btnRetourReliquats');
     if (btnRetourReliquats) btnRetourReliquats.addEventListener('click', () => basculerTableauBord(false));
+
+
+    // --- Clients (maquette approuvée par Adel le 29/12/2026) ---
+    // CONFIDENTIALITÉ : les coordonnées ne sont JAMAIS dans « commandes »
+    // (lecture publique). Elles vivent sur l'appareil (localStorage),
+    // affichées seulement en mode admin, avec tentative de synchro vers
+    // le nœud Firebase « clients_reliquats » : vérifié le 29/12/2026,
+    // sans connexion ce nœud refuse la lecture (401). Tant qu'aucune
+    // règle admin n'est publiée pour ce nœud, la synchro échoue sans
+    // danger et les coordonnées restent sur cet appareil (export/import
+    // possibles). Si la règle admin est ajoutée un jour, la synchro
+    // démarrera toute seule, toujours en admin connecté uniquement.
+    let clientsData = {};
+    try { clientsData = JSON.parse(localStorage.getItem('reliquats_clients_coordonnees') || '{}') || {}; } catch(e) { clientsData = {}; }
+    let clientsListesOuvertes = new Set();
+    let clientsEditionCle = null;
+    let clientsSyncEcoute = false;
+    let clientsSyncOk = false;
+
+    function cleClient(numero) { return String(numero || '').trim().toUpperCase(); }
+    function normaliserRechercheClient(txt) {
+      return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    function statutStockageClients(msg) {
+      const el = document.getElementById('clientsStatutStockage');
+      if (el) el.textContent = msg;
+    }
+    function sauvegarderClients() {
+      try { localStorage.setItem('reliquats_clients_coordonnees', JSON.stringify(clientsData)); } catch(e) {}
+      if (!estAdmin) return;
+      db.ref('clients_reliquats').set(clientsData).then(() => {
+        clientsSyncOk = true;
+        statutStockageClients('☁️ Coordonnées synchronisées (admin uniquement).');
+      }).catch(() => {
+        clientsSyncOk = false;
+        statutStockageClients('📱 Coordonnées gardées sur cet appareil (synchro Firebase pas encore autorisée pour les clients).');
+      });
+    }
+    function ecouterClientsFirebase() {
+      if (clientsSyncEcoute) return;
+      clientsSyncEcoute = true;
+      db.ref('clients_reliquats').on('value', (snapshot) => {
+        const val = snapshot.val();
+        clientsSyncOk = true;
+        if (val && typeof val === 'object') {
+          clientsData = val;
+          try { localStorage.setItem('reliquats_clients_coordonnees', JSON.stringify(clientsData)); } catch(e) {}
+          if (clientsActif) afficherClients();
+        }
+        statutStockageClients('☁️ Coordonnées synchronisées (admin uniquement).');
+      }, () => {
+        clientsSyncOk = false;
+        statutStockageClients('📱 Coordonnées gardées sur cet appareil (synchro Firebase pas encore autorisée pour les clients).');
+      });
+    }
+    auth.onAuthStateChanged((user) => {
+      if (user) { ecouterClientsFirebase(); if (clientsActif) afficherClients(); }
+      else if (clientsActif) afficherClients();
+    });
+
+    function regrouperCommandesClients() {
+      const groupes = {};
+      commandes.forEach(cmd => {
+        if (!cmd || !cmd.numero) return;
+        const cle = cleClient(cmd.numero);
+        if (!groupes[cle]) groupes[cle] = { cle, numero: String(cmd.numero).trim(), boutiques: new Set(), articles: [], recent: 0 };
+        const g = groupes[cle];
+        if (cmd.boutique) g.boutiques.add(String(cmd.boutique).trim());
+        const liste = Array.isArray(cmd.articles) ? cmd.articles : Object.values(cmd.articles || {});
+        liste.forEach(a => {
+          if (!a) return;
+          g.articles.push(a);
+          if (a.boutique) g.boutiques.add(String(a.boutique).trim());
+        });
+        const t = convertirDateEnTimestamp(cmd.date) || Number(cmd.id) || 0;
+        if (t > g.recent) g.recent = t;
+      });
+      return Object.values(groupes);
+    }
+
+    function afficherClients() {
+      const verrou = document.getElementById('clientsVerrou');
+      const contenu = document.getElementById('clientsContenuAdmin');
+      const grille = document.getElementById('grilleClients');
+      if (!verrou || !contenu || !grille) return;
+      if (!estAdmin) {
+        verrou.style.display = 'block';
+        contenu.style.display = 'none';
+        grille.innerHTML = '';
+        return;
+      }
+      verrou.style.display = 'none';
+      contenu.style.display = 'block';
+      if (clientsEditionCle) return; // ne pas écraser une saisie en cours
+      const esc = echapperHtmlTableauBord;
+      const groupes = regrouperCommandesClients();
+      const nbRenseignes = groupes.filter(g => clientsData[g.cle] && clientsData[g.cle].nom).length;
+      const aide = document.getElementById('clientsAide');
+      if (aide) aide.textContent = nbRenseignes === 0
+        ? "Aucune coordonnée pour l'instant : ton appli ne les connaît pas encore. Touche « ✏️ Coordonnées » sur une commande pour écrire le nom, le téléphone, l'e-mail et l'adresse du client. Elles ne seront visibles qu'en mode admin."
+        : `${nbRenseignes} client(s) renseigné(s) sur ${groupes.length} commande(s) en reliquat. Coordonnées visibles en mode admin uniquement.`;
+      const recherche = normaliserRechercheClient((document.getElementById('rechercheClients') || {}).value || '');
+      const tri = (document.getElementById('triClients') || {}).value || 'recent';
+      let affiches = groupes.filter(g => {
+        if (!recherche) return true;
+        const c = clientsData[g.cle] || {};
+        const foin = normaliserRechercheClient([g.numero, c.nom, c.tel, c.email, c.adresse].join(' '));
+        return foin.includes(recherche) || foin.replace(/\D/g, '').includes(recherche.replace(/\D/g, '')) && recherche.replace(/\D/g, '').length >= 4;
+      });
+      affiches.sort((a, b) => {
+        if (tri === 'az') {
+          const na = (clientsData[a.cle] || {}).nom || '￿';
+          const nb = (clientsData[b.cle] || {}).nom || '￿';
+          return na.localeCompare(nb, 'fr') || a.numero.localeCompare(b.numero);
+        }
+        return b.recent - a.recent;
+      });
+      if (!affiches.length) {
+        grille.innerHTML = '<p class="client-note">Aucun client ne correspond à la recherche.</p>';
+        return;
+      }
+      grille.innerHTML = affiches.map(g => {
+        const c = clientsData[g.cle] || {};
+        const nom = c.nom || 'Client à renseigner';
+        const boutiques = Array.from(g.boutiques).sort().map(b => 'Boutique ' + b).join(' · ');
+        const attente = g.articles.map(a => `${a.remarqueArticle || a.ref || 'Article'} ×${Number(a.quantite) || 1}`).join(', ');
+        const telHref = c.tel ? 'tel:' + String(c.tel).replace(/[^\d+]/g, '') : '';
+        const listeOuverte = clientsListesOuvertes.has(g.cle);
+        const lignesInitiales = String(c.commandeInitiale || '').split('\n').map(l => l.trim()).filter(Boolean);
+        const listeHtml = listeOuverte ? `
+          <div class="client-liste-commande">
+            <div class="client-liste-titre">📋 Commande initiale (sans images)</div>
+            <div class="client-note">🟢 Reçu · 🔴 Reliquat en attente</div>
+            ${lignesInitiales.length
+              ? lignesInitiales.map(l => `<div class="client-ligne-recu">✅ ${esc(l)} — Reçu</div>`).join('')
+              : '<div class="client-note">Commande initiale non renseignée : touche « ✏️ Coordonnées » et colle-la, un article par ligne. En attendant, voici ton reliquat en rouge :</div>'}
+            ${g.articles.map(a => `<div class="client-ligne-reliquat">⏳ ${esc(a.remarqueArticle || a.ref || 'Article')} ×${Number(a.quantite) || 1} — Reliquat</div>`).join('')}
+          </div>` : '';
+        return `
+        <article class="client-carte" data-cle="${esc(g.cle)}">
+          <div class="client-entete">
+            <div>
+              <div class="client-nom">${esc(nom)}</div>
+              ${boutiques ? `<div class="client-boutique">${esc(boutiques)}</div>` : ''}
+            </div>
+            <div class="client-numero-col">
+              <span class="client-numero">N° ${esc(g.numero)}</span>
+              <button type="button" class="btn-client-liste" data-action="liste" title="Voir la commande initiale" aria-expanded="${listeOuverte}">📋</button>
+            </div>
+          </div>
+          ${c.tel ? `<div class="client-coord">📞 <a href="${esc(telHref)}">${esc(c.tel)}</a></div>` : ''}
+          ${c.email ? `<div class="client-coord">✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>` : ''}
+          ${c.adresse ? `<div class="client-coord">📍 ${esc(c.adresse)}</div>` : ''}
+          <div class="client-attente">⏳ En attente : <strong>${esc(attente)}</strong></div>
+          ${listeHtml}
+          <div class="client-actions">
+            ${c.tel ? `<a class="btn-client-appeler" href="${esc(telHref)}">📞 Appeler</a>` : '<span class="btn-client-appeler btn-client-inactif">📞 Appeler</span>'}
+            ${c.email ? `<a class="btn-client-email" href="mailto:${esc(c.email)}">✉️ E-mail</a>` : '<span class="btn-client-email btn-client-inactif">✉️ E-mail</span>'}
+            <button type="button" class="btn-client-modifier" data-action="modifier">✏️ Coordonnées</button>
+          </div>
+          <div class="client-form" data-form style="display:none;">
+            <div><label>Nom du client</label><input type="text" data-champ="nom" value="${esc(c.nom || '')}" placeholder="Ex : Marie Dupont"></div>
+            <div><label>Téléphone</label><input type="tel" data-champ="tel" value="${esc(c.tel || '')}" placeholder="Ex : 06 12 34 56 78"></div>
+            <div><label>E-mail</label><input type="email" data-champ="email" value="${esc(c.email || '')}" placeholder="Ex : marie@exemple.fr"></div>
+            <div><label>Adresse</label><input type="text" data-champ="adresse" value="${esc(c.adresse || '')}" placeholder="Ex : 12 rue des Rosiers, 75004 Paris"></div>
+            <div><label>Commande initiale (un article par ligne, affichés en vert)</label>
+            <textarea data-champ="commandeInitiale" rows="4" placeholder="Colle ici les articles de la commande initiale, un par ligne">${esc(c.commandeInitiale || '')}</textarea></div>
+            <div class="client-actions">
+              <button type="button" class="btn-client-appeler" data-action="enregistrer">💾 Enregistrer</button>
+              <button type="button" class="btn-client-modifier" data-action="annuler">Annuler</button>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function basculerClients(ouvrir, defiler = true) {
+      if (ouvrir && tableauBordActif) basculerTableauBord(false, false);
+      clientsActif = ouvrir;
+      const section = document.getElementById('sectionClients');
+      const layout = document.getElementById('mainLayout');
+      const btn = document.getElementById('btnClients');
+      if (section) section.style.display = ouvrir ? 'block' : 'none';
+      if (layout) layout.style.display = ouvrir ? 'none' : '';
+      if (btn) btn.innerHTML = ouvrir ? '📋 Retour aux reliquats' : '👥 Clients';
+      if (ouvrir) afficherClients();
+      else clientsEditionCle = null;
+      if (defiler) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    const btnClients = document.getElementById('btnClients');
+    if (btnClients) btnClients.addEventListener('click', () => basculerClients(!clientsActif));
+    const btnRetourReliquatsClients = document.getElementById('btnRetourReliquatsClients');
+    if (btnRetourReliquatsClients) btnRetourReliquatsClients.addEventListener('click', () => basculerClients(false));
+    const rechercheClients = document.getElementById('rechercheClients');
+    if (rechercheClients) rechercheClients.addEventListener('input', afficherClients);
+    const triClients = document.getElementById('triClients');
+    if (triClients) triClients.addEventListener('change', afficherClients);
+
+    const grilleClients = document.getElementById('grilleClients');
+    if (grilleClients) grilleClients.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const carte = btn.closest('.client-carte');
+      if (!carte) return;
+      const cle = carte.getAttribute('data-cle');
+      const action = btn.getAttribute('data-action');
+      if (action === 'liste') {
+        if (clientsListesOuvertes.has(cle)) clientsListesOuvertes.delete(cle);
+        else clientsListesOuvertes.add(cle);
+        afficherClients();
+      } else if (action === 'modifier') {
+        clientsEditionCle = cle;
+        const form = carte.querySelector('[data-form]');
+        if (form) { form.style.display = 'flex'; const premier = form.querySelector('input'); if (premier) premier.focus(); }
+      } else if (action === 'annuler') {
+        clientsEditionCle = null;
+        afficherClients();
+      } else if (action === 'enregistrer') {
+        if (!estAdmin) return;
+        const form = carte.querySelector('[data-form]');
+        const lire = (nom) => { const el = form.querySelector(`[data-champ="${nom}"]`); return el ? el.value.trim() : ''; };
+        const fiche = {
+          nom: lire('nom'), tel: lire('tel'), email: lire('email'),
+          adresse: lire('adresse'), commandeInitiale: lire('commandeInitiale'),
+          maj: Date.now()
+        };
+        if (!fiche.nom && !fiche.tel && !fiche.email && !fiche.adresse && !fiche.commandeInitiale) delete clientsData[cle];
+        else clientsData[cle] = fiche;
+        clientsEditionCle = null;
+        sauvegarderClients();
+        afficherClients();
+      }
+    });
+
+    const btnExporterClients = document.getElementById('btnExporterClients');
+    if (btnExporterClients) btnExporterClients.addEventListener('click', () => {
+      if (!estAdmin) return;
+      const blob = new Blob([JSON.stringify(clientsData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'coordonnees-clients-reliquats.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+    const btnImporterClients = document.getElementById('btnImporterClients');
+    const fichierImporterClients = document.getElementById('fichierImporterClients');
+    if (btnImporterClients && fichierImporterClients) {
+      btnImporterClients.addEventListener('click', () => { if (estAdmin) fichierImporterClients.click(); });
+      fichierImporterClients.addEventListener('change', () => {
+        const f = fichierImporterClients.files && fichierImporterClients.files[0];
+        if (!f || !estAdmin) return;
+        f.text().then(txt => {
+          const data = JSON.parse(txt);
+          if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('format');
+          clientsData = data;
+          sauvegarderClients();
+          afficherClients();
+          alert('✅ Coordonnées importées.');
+        }).catch(() => alert("❌ Fichier illisible : choisis le fichier exporté depuis cette page Clients."));
+        fichierImporterClients.value = '';
+      });
+    }
 
     btnToggleVueGlobale.addEventListener('click', () => {
       vueGlobaleActive = !vueGlobaleActive;
