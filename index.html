@@ -671,13 +671,16 @@
     // Anomalies relevées par Jennyfer, ajoutées au bloc-notes à la connexion admin
     // (demandé par Adel le 28/12/2026 : « quand tu trouves une anomalie marque le moi dans le bloc note »).
     const ANOMALIES_JENNYFER = [
-      "⚠️ Anomalie Jennyfer (28/12/2026) : lampe de table Serax B0425105-801 (commande S-113363) — ton reliquat dit « Noir », la fiche fleux.com du même code-barres 5400959119702 dit « Gris Anthracite ». Photo de cette fiche mise dans l'appli, à vérifier.",
-      "⚠️ Anomalie Jennyfer (29/12/2026) : table d'appoint Space HK Living MTA2882 (commande S-113459) — la fiche fleux.com regroupe Crème et Orange et s'ouvre sur la Crème ; c'est la variante Orange qui porte ton code-barres 8718921063838, photo Orange mise dans l'appli.",
-      "⚠️ Anomalie Jennyfer (29/12/2026) : vase Pichet Artist 78771 (commande S-113450) — ton reliquat et le titre fleux.com disent « Corail », mais la description de la fiche parle de « rayures roses ». Photo de cette fiche mise dans l'appli, à vérifier."
+      "⚠️ Anomalie Jennyfer (28/12/2026) : lampe de table Serax B0425105-801 (commande S-113363) — ton reliquat dit « Noir », la fiche fleux.com du même code-barres 5400959119702 dit « Gris Anthracite ». Photo de cette fiche mise dans l'appli, à vérifier."
     ];
+    const ANOMALIES_RETIREES = ["table d'appoint Space HK Living", "vase Pichet Artist 78771"];
     function ajouterAnomaliesJennyfer() {
       if (!blocNotesTextarea) return;
       let texte = blocNotesTextarea.value || '';
+      // Retirer les anomalies qu'Adel a jugées normales (29/12/2026)
+      const avantNettoyage = texte;
+      texte = texte.split(/\n\s*\n/).filter(par => !ANOMALIES_RETIREES.some(f => par.includes(f))).join('\n\n');
+      if (texte !== avantNettoyage) { blocNotesTextarea.value = texte; mettreAJourCompteurBlocNotes(); sauvegarderBlocNotes(texte); }
       let modifie = false;
       ANOMALIES_JENNYFER.forEach(a => {
         if (!texte.includes(a.slice(0, 60))) { texte = (texte ? texte.replace(/\s+$/, '') + "\n\n" : '') + a; modifie = true; }
