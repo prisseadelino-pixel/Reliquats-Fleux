@@ -1886,9 +1886,9 @@
         const listeHtml = listeOuverte ? `
           <div class="client-liste-commande">
             <div class="client-liste-titre">📋 Commande initiale (sans images)</div>
-            <div class="client-note">🟢 Reçu · 🔴 Reliquat en attente</div>
+            <div class="client-note">🟢 Déjà traité · 🔴 Reliquat en attente</div>
             ${lignesInitiales.length
-              ? lignesInitiales.map(l => `<div class="client-ligne-recu">✅ ${esc(l)} — Reçu</div>`).join('')
+              ? lignesInitiales.map(l => `<div class="client-ligne-recu">✅ ${esc(l)} — Traité</div>`).join('')
               : '<div class="client-note">Commande initiale non renseignée : touche « ✏️ Coordonnées » et colle-la, un article par ligne. En attendant, voici ton reliquat en rouge :</div>'}
             ${g.articles.map(a => `<div class="client-ligne-reliquat">⏳ ${esc(a.remarqueArticle || a.ref || 'Article')} ×${Number(a.quantite) || 1} — Reliquat</div>`).join('')}
           </div>` : '';
