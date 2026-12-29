@@ -739,17 +739,21 @@
     }
 
 
-    // Anomalies relevées par Jennyfer, ajoutées au bloc-notes à la connexion admin
-    // (demandé par Adel le 28/12/2026 : « quand tu trouves une anomalie marque le moi dans le bloc note »).
+    // Anomalies relevées, ajoutées au bloc-notes à la connexion admin
+    // (demandé par Adel le 28/12/2026 : « quand tu trouves une anomalie marque le moi dans le bloc note » ;
+    // le 29/12/2026, il a demandé de ne pas mettre « Jennyfer » dans ces anomalies).
     const ANOMALIES_JENNYFER = [
-      "⚠️ Anomalie Jennyfer (28/12/2026) : lampe de table Serax B0425105-801 (commande S-113363) — ton reliquat dit « Noir », la fiche fleux.com du même code-barres 5400959119702 dit « Gris Anthracite ». Photo de cette fiche mise dans l'appli, à vérifier."
+      "⚠️ Anomalie (28/12/2026) : lampe de table Serax B0425105-801 (commande S-113363) — ton reliquat dit « Noir », la fiche fleux.com du même code-barres 5400959119702 dit « Gris Anthracite ». Photo de cette fiche mise dans l'appli, à vérifier."
     ];
     const ANOMALIES_RETIREES = ["table d'appoint Space HK Living", "vase Pichet Artist 78771"];
     function ajouterAnomaliesJennyfer() {
       if (!blocNotesTextarea) return;
       let texte = blocNotesTextarea.value || '';
-      // Retirer les anomalies qu'Adel a jugées normales (29/12/2026)
+      // Retirer les anomalies qu'Adel a jugées normales (29/12/2026) et
+      // nettoyer l'ancien libellé « Anomalie Jennyfer » déjà dans ses notes,
+      // sans toucher au reste du texte.
       const avantNettoyage = texte;
+      texte = texte.replace(/Anomalie Jennyfer/g, 'Anomalie');
       texte = texte.split(/\n\s*\n/).filter(par => !ANOMALIES_RETIREES.some(f => par.includes(f))).join('\n\n');
       if (texte !== avantNettoyage) { blocNotesTextarea.value = texte; mettreAJourCompteurBlocNotes(); sauvegarderBlocNotes(texte); }
       let modifie = false;
