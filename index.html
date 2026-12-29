@@ -1879,7 +1879,6 @@
       grille.innerHTML = affiches.map(g => {
         const c = clientsData[g.cle] || {};
         const nom = c.nom || 'Client à renseigner';
-        const boutiques = Array.from(g.boutiques).sort().map(b => 'Boutique ' + b).join(' · ');
         const attente = g.articles.map(a => `${a.remarqueArticle || a.ref || 'Article'} ×${Number(a.quantite) || 1}`).join(', ');
         const telHref = c.tel ? 'tel:' + String(c.tel).replace(/[^\d+]/g, '') : '';
         const listeOuverte = clientsListesOuvertes.has(g.cle);
@@ -1898,7 +1897,6 @@
           <div class="client-entete">
             <div>
               <div class="client-nom">${esc(nom)}</div>
-              ${boutiques ? `<div class="client-boutique">${esc(boutiques)}</div>` : ''}
             </div>
             <div class="client-numero-col">
               <span class="client-numero">N° ${esc(g.numero)}</span>
