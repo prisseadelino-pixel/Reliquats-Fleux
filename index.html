@@ -602,6 +602,7 @@
     let tableauBordActif = false;
     let clientsActif = false;
     let tableauBordTousFournisseurs = false;
+    let restaurationFiltreBoutique = null; // filtre boutique à réappliquer après un rafraîchissement via Accueil
     let quickGalleryTarget = null;
     let activeModalCmdId = null;
 
@@ -1061,11 +1062,11 @@
       });
     }
 
-    // Navigation (demande d'Adel le 23/12/2026) :
-    // « Accueil » ramène à la page principale rafraîchie, « Déconnecter »
-    // (menu ☰) ramène à l'écran de lancement. Seuls les filtres
-    // d'affichage sont remis à zéro : aucune donnée n'est modifiée,
-    // en particulier les marques urgente / à contrôler restent intactes.
+    // Navigation : « Déconnecter » (menu ☰) ramène à l'écran de
+    // lancement et remet les filtres d'affichage à zéro. « Accueil »
+    // (demande d'Adel le 29/12/2026) rafraîchit la page en restant sur
+    // la même vue, voir plus bas. Aucune donnée n'est modifiée, en
+    // particulier les marques urgente / à contrôler restent intactes.
     function reinitialiserFiltresAffichage() {
       const recherche = document.getElementById('recherche');
       if (recherche) recherche.value = "";
@@ -1090,16 +1091,72 @@
       if (galerie) galerie.style.display = 'flex';
     }
 
+    // Bouton « Accueil » (demande d'Adel le 29/12/2026) : rafraîchir la
+    // page tout en restant sur la même vue (reliquats, Tableau de bord
+    // ou Clients). On mémorise la vue, les filtres/recherches et la
+    // position de défilement dans sessionStorage, puis on recharge
+    // vraiment la page avec un paramètre anti-cache pour contourner le
+    // cache du navigateur et du service worker (qui sert la navigation
+    // en « réseau d'abord », mais un paramètre unique force une copie
+    // fraîche). Au retour, le bloc de restauration en fin de script
+    // rouvre la même vue. Le mode admin (session Firebase) et le thème
+    // (localStorage) sont conservés par le rechargement lui-même.
     if (btnRetourAccueil) {
-      btnRetourAccueil.addEventListener('click', () => {
-        fermerVuesSecondaires();
-        reinitialiserFiltresAffichage();
-        if (homeScreen) homeScreen.style.display = 'none';
-        if (appScreen) appScreen.style.display = 'block';
-        // Les données arrivent en temps réel via l'écouteur Firebase :
-        // réafficher suffit pour montrer les dernières données.
-        rafraichirAffichageActuel();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      btnRetourAccueil.addEventListener('click', async () => {
+        if (dropdownMenu) dropdownMenu.classList.remove('show');
+        // Protéger une saisie en cours non enregistrée (coordonnées
+        // client ou nouveau reliquat) : un rechargement la perdrait.
+        let saisieEnCours = false;
+        try { saisieEnCours = typeof clientsEditionCle !== 'undefined' && !!clientsEditionCle; } catch(e) {}
+        if (!saisieEnCours) {
+          const num = document.getElementById('numeroCommande');
+          const bout = document.getElementById('inputBoutique');
+          if ((num && num.value.trim()) || (bout && bout.value.trim())) saisieEnCours = true;
+          else {
+            document.querySelectorAll('#articlesContainer input:not(.input-qte)').forEach(inp => {
+              if (inp.value && inp.value.trim()) saisieEnCours = true;
+            });
+          }
+        }
+        if (saisieEnCours && !confirm("Tu as une saisie en cours non enregistrée. Rafraîchir la page la perdra.\n\nRafraîchir quand même ?")) return;
+        // Bloc-notes : enregistrer tout de suite ce qui vient d'être
+        // tapé (sans attendre le délai d'enregistrement automatique).
+        try {
+          if (blocNotesTextarea) {
+            clearTimeout(saveNoteTimeout);
+            const texteNote = blocNotesTextarea.value;
+            try { localStorage.setItem('reliquats_bloc_notes', texteNote); } catch(e) {}
+            if (estAdmin && enLigne) {
+              await Promise.race([
+                db.ref('bloc_notes_reliquats').set(texteNote),
+                new Promise(resolve => setTimeout(resolve, 900))
+              ]).catch(() => {});
+            } else if (estAdmin) {
+              try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
+            }
+          }
+        } catch(e) {}
+        const valeur = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+        const etat = {
+          vue: clientsActif ? 'clients' : (tableauBordActif ? 'tableau' : 'reliquats'),
+          vueGlobale: !!vueGlobaleActive,
+          ordreCroissant: !!ordreCroissant,
+          tableauTousFournisseurs: !!tableauBordTousFournisseurs,
+          formulaireDeplie: !!formulaireReliquatsDeplie,
+          recherche: valeur('recherche'),
+          filtreBoutique: valeur('selectFiltreBoutique'),
+          dateDebut: valeur('dateDebutFiltre'),
+          dateFin: valeur('dateFinFiltre'),
+          rechercheClients: valeur('rechercheClients'),
+          triClients: valeur('triClients'),
+          listesClientsOuvertes: (typeof clientsListesOuvertes !== 'undefined' && clientsListesOuvertes)
+            ? Array.from(clientsListesOuvertes) : [],
+          scrollY: window.scrollY || 0
+        };
+        try { sessionStorage.setItem('reliquats_rafraichissement_accueil', JSON.stringify(etat)); } catch(e) {}
+        const url = new URL(window.location.href);
+        url.searchParams.set('rafraichi', String(Date.now()));
+        window.location.replace(url.toString());
       });
     }
 
@@ -1273,7 +1330,8 @@
         if (c.boutique) boutiquesSet.add(c.boutique);
         c.articles?.forEach(a => { if (a.boutique) boutiquesSet.add(a.boutique); });
       });
-      const currentSelected = selectFiltreBoutique.value;
+      const currentSelected = restaurationFiltreBoutique !== null ? restaurationFiltreBoutique : selectFiltreBoutique.value;
+      restaurationFiltreBoutique = null;
       selectFiltreBoutique.innerHTML = `<option value="">-- Toutes les boutiques --</option>`;
       Array.from(boutiquesSet).sort().forEach(b => {
         const opt = document.createElement('option');
@@ -2955,6 +3013,69 @@
     }
 
     reinitialiserFormulaire();
+
+    // Restauration après un rafraîchissement via le bouton « Accueil » :
+    // rouvrir directement la même vue (sans passer par l'écran de
+    // lancement), avec les mêmes filtres/recherches et la même position
+    // de défilement. Les données fraîches arrivent de Firebase via
+    // chargerDonneesEnTempsReel(), comme après le bouton « Commencer ».
+    (function restaurerApresRafraichissementAccueil() {
+      let etat = null;
+      try {
+        const brut = sessionStorage.getItem('reliquats_rafraichissement_accueil');
+        if (brut) { etat = JSON.parse(brut); sessionStorage.removeItem('reliquats_rafraichissement_accueil'); }
+      } catch(e) {}
+      // Nettoyer le paramètre anti-cache de l'adresse, sans recharger.
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('rafraichi')) {
+          url.searchParams.delete('rafraichi');
+          window.history.replaceState(null, '', url.toString());
+        }
+      } catch(e) {}
+      if (!etat) return;
+      if (homeScreen) homeScreen.style.display = 'none';
+      if (appScreen) appScreen.style.display = 'block';
+      const poser = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+      poser('recherche', etat.recherche);
+      poser('dateDebutFiltre', etat.dateDebut);
+      poser('dateFinFiltre', etat.dateFin);
+      poser('rechercheClients', etat.rechercheClients);
+      poser('triClients', etat.triClients);
+      // Les options boutique n'existent qu'après l'arrivée des données :
+      // mettreAJourListeBoutiques réappliquera ce filtre à ce moment-là.
+      restaurationFiltreBoutique = etat.filtreBoutique || '';
+      ordreCroissant = !!etat.ordreCroissant;
+      if (btnTrierDate) btnTrierDate.innerHTML = ordreCroissant ? "🔄 Trier : Ancien" : "🔄 Trier : Récent";
+      tableauBordTousFournisseurs = !!etat.tableauTousFournisseurs;
+      if (Array.isArray(etat.listesClientsOuvertes)) {
+        clientsListesOuvertes = new Set(etat.listesClientsOuvertes);
+      }
+      if (etat.formulaireDeplie) basculerFormulaireReliquats(true, false);
+      chargerDonneesEnTempsReel();
+      if (etat.vue === 'clients') basculerClients(true, false);
+      else if (etat.vue === 'tableau') basculerTableauBord(true, false);
+      else if (etat.vueGlobale) {
+        vueGlobaleActive = true;
+        if (btnToggleVueGlobale) btnToggleVueGlobale.innerHTML = "📋 Vue par Commandes";
+        if (galerieCommandes) galerieCommandes.style.display = 'none';
+        if (globalViewContainer) globalViewContainer.style.display = 'block';
+      }
+      rafraichirAffichageActuel();
+      // Revenir à la même position de défilement une fois les données
+      // affichées (copie locale puis données fraîches) ; abandonner si
+      // Adel fait défiler lui-même entre-temps.
+      const cible = Number(etat.scrollY) || 0;
+      if (cible > 0) {
+        let abandon = false;
+        const annuler = () => { abandon = true; };
+        window.addEventListener('wheel', annuler, { passive: true, once: true });
+        window.addEventListener('touchmove', annuler, { passive: true, once: true });
+        [60, 350, 900, 1800].forEach(delai => setTimeout(() => {
+          if (!abandon) window.scrollTo(0, cible);
+        }, delai));
+      }
+    })();
   </script>
 </body>
 </html>
