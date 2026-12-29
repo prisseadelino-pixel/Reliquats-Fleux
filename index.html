@@ -272,15 +272,24 @@
       .print-photos-flex img { width: 100%; height: 110px; object-fit: contain; border-radius: 4px; border: 1px solid #cbd5e1; background: #f1f5f9; }
     }
   
-    /* En-tête style CSRP (demandé le 28/12/2026) : police, couleurs et boutons uniquement */
-    header { background:#101c3f; margin:-1rem -1rem 1.5rem; padding:1.1rem 1rem; border-bottom:none; border-radius:0 0 18px 18px; font-family:'Archivo',system-ui,sans-serif; }
-    .header-brand { background:transparent; border:none; justify-content:flex-start; height:auto; max-width:none; padding:0; }
-    .header-title { color:#fff; font-family:'Archivo',system-ui,sans-serif; font-size:1.9rem; font-weight:800; line-height:1.05; margin:0; }
-    .header-subtitle { color:#aebadd; font-family:'Archivo',system-ui,sans-serif; font-size:.95rem; margin-top:.25rem; }
-    header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger { background:#2a3763; color:#fff; border:none; border-radius:14px; padding:.8rem 1rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; box-shadow:none; }
+    /* En-tête style CSRP (28/12/2026), bandeau compact comme la maquette (29/12/2026) */
+    header { background:#101c3f; margin:-1rem -1rem 1.25rem; padding:.85rem 1rem; border-bottom:none; border-radius:0 0 18px 18px; font-family:'Archivo',system-ui,sans-serif; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem 1rem; }
+    .header-brand { background:transparent; border:none; justify-content:flex-start; height:auto; max-width:none; padding:0; flex:0 1 auto; margin-right:0; }
+    .header-title { color:#fff; font-family:'Archivo',system-ui,sans-serif; font-size:1.65rem; font-weight:800; line-height:1.05; margin:0; white-space:nowrap; }
+    .header-subtitle { color:#aebadd; font-family:'Archivo',system-ui,sans-serif; font-size:.9rem; margin-top:.2rem; }
+    .header-controls { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; flex:1 1 auto; }
+    header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger { background:#2a3763; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; box-shadow:none; white-space:nowrap; }
+    header .dropdown-menu { max-width:calc(100vw - 2rem); }
+    @media (max-width:640px) {
+      header { padding:.75rem .8rem; gap:.55rem; }
+      .header-title { font-size:1.35rem; }
+      .header-subtitle { font-size:.82rem; }
+      .header-controls { justify-content:flex-start; }
+      header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-clients { padding:.55rem .7rem; font-size:.88rem; border-radius:12px; }
+    }
 
     /* --- Clients (maquette approuvée par Adel le 29/12/2026) --- */
-    header .btn-clients { background:#0f766e; color:#fff; border:none; border-radius:14px; padding:.8rem 1rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; cursor:pointer; white-space:nowrap; }
+    header .btn-clients { background:#0f766e; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; cursor:pointer; white-space:nowrap; }
     header .btn-clients:active { transform:scale(.97); }
     #sectionClients { display:none; }
     .clients-barre { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem; }
