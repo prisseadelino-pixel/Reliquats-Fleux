@@ -457,7 +457,7 @@
           </div>
         </section>
 
-        <!-- Bloc-notes / Mémos (visible uniquement en mode admin) -->
+        <!-- Bloc-notes / Mémos (admin : modifiable ; service client : lecture seule) -->
         <section class="card" id="sectionBlocNotes" style="display: none;">
           <div class="notepad-header">
             <h2 class="notepad-title">📝 Bloc-notes &amp; Mémos</h2>
@@ -561,10 +561,10 @@
 
   <div id="adminLoginModal" class="modal" style="display: none; z-index: 2000;">
     <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: 100%; max-width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 1rem; margin: auto;">
-      <h3 style="color: var(--primary-text); font-size: 1.1rem; text-align: center;">🔒 Accès Administrateur</h3>
-      <input type="email" id="adminEmailInput" placeholder="Adresse e-mail admin" autocomplete="username" style="width: 100%;">
+      <h3 style="color: var(--primary-text); font-size: 1.1rem; text-align: center;">🔐 Connexion</h3>
+      <input type="email" id="adminEmailInput" placeholder="Adresse e-mail" autocomplete="username" style="width: 100%;">
       <div style="position: relative;">
-        <input type="password" id="adminPasswordInput" placeholder="Mot de passe admin" autocomplete="off" style="padding-right: 2.8rem; width: 100%;">
+        <input type="password" id="adminPasswordInput" placeholder="Mot de passe" autocomplete="off" style="padding-right: 2.8rem; width: 100%;">
         <button type="button" id="btnTogglePasswordView" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.1rem; color: var(--subtext); padding: 4px;">👁️</button>
       </div>
       <div style="display: flex; gap: 0.5rem;">
@@ -594,6 +594,61 @@
     const db = firebase.database();
     const auth = firebase.auth();
     let estAdmin = false;
+    let estServiceClientLectureSeule = false;
+    // Rôles (30/12/2026, demande d'Adel) : seul l'UID admin d'Adel a
+    // tous les droits. Le service client aura son propre compte
+    // Firebase, en lecture seule : bloc-notes visible mais non
+    // modifiable, reliquats consultables, aucune modification, pas
+    // de page Clients. Pour activer : créer le compte service client
+    // dans Firebase Authentication, puis ajouter ici son UID copié
+    // en texte, entre guillemets, par exemple : "UID_DU_COMPTE",
+    // et publier les règles Firebase mises à jour (lecture du
+    // bloc-notes pour cet UID, écriture réservée à l'admin).
+    const UID_ADMIN = 'zR40TG7KVDTwFaJxTgAS307e6Sj1';
+    const UIDS_SERVICE_CLIENT_LECTURE_SEULE = [
+      // "UID_DU_COMPTE_SERVICE_CLIENT",
+    ];
+    function roleUtilisateur(user) {
+      if (!user || !user.uid) return null;
+      if (user.uid === UID_ADMIN) return 'admin';
+      if (UIDS_SERVICE_CLIENT_LECTURE_SEULE.includes(user.uid)) return 'service-client';
+      return null;
+    }
+    function appliquerRoleUtilisateur(user) {
+      const role = roleUtilisateur(user);
+      estAdmin = role === 'admin';
+      estServiceClientLectureSeule = role === 'service-client';
+      const hs = document.getElementById('headerAdminStatus');
+      if (hs) hs.textContent = estAdmin ? 'Mode Admin : ON' : (estServiceClientLectureSeule ? 'Mode lecture seule' : 'Mode Admin : OFF');
+      const btnToggle = document.getElementById('btnToggleAdmin');
+      if (btnToggle) {
+        btnToggle.innerHTML = estAdmin ? '🔓 Mode Admin : ON' : (estServiceClientLectureSeule ? '👁️ Mode lecture seule' : '🔒 Mode Admin : OFF');
+        btnToggle.style.color = estAdmin ? '#16a34a' : 'var(--text)';
+      }
+      const menuAdmin = document.getElementById('adminMenuOptions');
+      if (menuAdmin) menuAdmin.style.display = estAdmin ? 'block' : 'none';
+      const exportsAdmin = document.getElementById('adminExportOptions');
+      if (exportsAdmin) exportsAdmin.style.display = (estAdmin || estServiceClientLectureSeule) ? 'flex' : 'none';
+      const btnColler = document.getElementById('btnOpenPasteModal');
+      if (btnColler) btnColler.style.display = estAdmin ? '' : 'none';
+      const sectionPrep = document.getElementById('sectionPreparation');
+      if (sectionPrep) sectionPrep.style.display = estAdmin ? 'block' : 'none';
+      const sectionNotes = document.getElementById('sectionBlocNotes');
+      if (sectionNotes) sectionNotes.style.display = (estAdmin || estServiceClientLectureSeule) ? 'block' : 'none';
+      const zoneNotes = document.getElementById('blocNotesTextarea');
+      if (zoneNotes) zoneNotes.readOnly = !estAdmin;
+      const btnViderNotes = document.getElementById('btnEffacerBlocNotes');
+      if (btnViderNotes) btnViderNotes.style.display = estAdmin ? '' : 'none';
+      const statutNotes = document.getElementById('blocNotesStatus');
+      if (statutNotes && estServiceClientLectureSeule) statutNotes.textContent = '👁️ Lecture seule : bloc-notes non modifiable';
+      const btnClientsHeader = document.getElementById('btnClients');
+      if (btnClientsHeader) btnClientsHeader.style.display = estServiceClientLectureSeule ? 'none' : '';
+      if (estServiceClientLectureSeule && clientsActif && typeof basculerClients === 'function') basculerClients(false, false);
+      if (typeof rafraichirAffichageActuel === 'function') {
+        try { rafraichirAffichageActuel(); } catch(e) {}
+      }
+      return role;
+    }
     let ordreCroissant = false;
     let commandes = [];
     let catalogueArticles = {};
@@ -733,6 +788,7 @@
     }
 
     function sauvegarderBlocNotes(texte) {
+      if (!estAdmin) return; // service client : lecture seule, aucune écriture
       try { localStorage.setItem('reliquats_bloc_notes', texte); } catch(e) {}
       if (!enLigne) {
         try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
@@ -758,7 +814,7 @@
     ];
     const ANOMALIES_RETIREES = ["table d'appoint Space HK Living", "vase Pichet Artist 78771"];
     function ajouterAnomaliesJennyfer() {
-      if (!blocNotesTextarea) return;
+      if (!blocNotesTextarea || !estAdmin) return; // automatisation admin seul
       let texte = blocNotesTextarea.value || '';
       // Retirer les anomalies qu'Adel a jugées normales (29/12/2026) et
       // nettoyer l'ancien libellé « Anomalie Jennyfer » déjà dans ses notes,
@@ -816,37 +872,63 @@
       mettreAJourCompteurBlocNotes();
 
       let blocNotesSyncActive = false;
+      let blocNotesUidEcoute = null;
       auth.onAuthStateChanged((user) => {
-        if (user && !blocNotesSyncActive) {
+        const role = roleUtilisateur(user);
+        if ((role === 'admin' || role === 'service-client') && blocNotesUidEcoute !== user.uid) {
+          if (blocNotesSyncActive) db.ref('bloc_notes_reliquats').off();
           blocNotesSyncActive = true;
-          db.ref('bloc_notes_reliquats').on('value', (snapshot) => {
-        const val = snapshot.val();
-        let noteEnAttente = false;
-        try { noteEnAttente = localStorage.getItem('reliquats_bloc_notes_en_attente') === '1'; } catch(e) {}
-        if (noteEnAttente && enLigne) { ajouterAnomaliesJennyfer(); barrerRemboursementsTermines(); }
-        else if (val !== null && val !== undefined) {
-          const remoteText = String(val);
-          if (remoteText !== blocNotesTextarea.value) {
-            isSyncingNoteFromCloud = true;
-            blocNotesTextarea.value = remoteText;
-            try { localStorage.setItem('reliquats_bloc_notes', remoteText); } catch(e) {}
+          blocNotesUidEcoute = user.uid;
+          if (role === 'service-client') {
+            // Ne jamais montrer une copie locale laissée par l'admin
+            // sur cet appareil : seul le texte lu dans Firebase compte.
+            blocNotesTextarea.value = '';
             mettreAJourCompteurBlocNotes();
-            if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
-            isSyncingNoteFromCloud = false;
+            if (blocNotesStatus) blocNotesStatus.textContent = '👁️ Lecture seule : chargement du bloc-notes...';
           }
-          ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
-        } else {
-          ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
-        }
-          }, () => { blocNotesSyncActive = false; });
-        } else if (!user && blocNotesSyncActive) {
+          db.ref('bloc_notes_reliquats').on('value', (snapshot) => {
+            const roleActuel = roleUtilisateur(auth.currentUser);
+            const val = snapshot.val();
+            if (roleActuel === 'service-client') {
+              blocNotesTextarea.value = (val === null || val === undefined) ? '' : String(val);
+              mettreAJourCompteurBlocNotes();
+              if (blocNotesStatus) blocNotesStatus.textContent = '👁️ Lecture seule : bloc-notes non modifiable';
+              return;
+            }
+            if (roleActuel !== 'admin') return;
+            let noteEnAttente = false;
+            try { noteEnAttente = localStorage.getItem('reliquats_bloc_notes_en_attente') === '1'; } catch(e) {}
+            if (noteEnAttente && enLigne) { ajouterAnomaliesJennyfer(); barrerRemboursementsTermines(); }
+            else if (val !== null && val !== undefined) {
+              const remoteText = String(val);
+              if (remoteText !== blocNotesTextarea.value) {
+                isSyncingNoteFromCloud = true;
+                blocNotesTextarea.value = remoteText;
+                try { localStorage.setItem('reliquats_bloc_notes', remoteText); } catch(e) {}
+                mettreAJourCompteurBlocNotes();
+                if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
+                isSyncingNoteFromCloud = false;
+              }
+              ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
+            } else {
+              ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
+            }
+          }, () => {
+            blocNotesSyncActive = false;
+            blocNotesUidEcoute = null;
+            if (roleUtilisateur(auth.currentUser) === 'service-client' && blocNotesStatus) {
+              blocNotesStatus.textContent = '🔒 Bloc-notes pas encore accessible : les règles Firebase doivent être mises à jour.';
+            }
+          });
+        } else if (!role && blocNotesSyncActive) {
           db.ref('bloc_notes_reliquats').off();
           blocNotesSyncActive = false;
+          blocNotesUidEcoute = null;
         }
       });
 
       blocNotesTextarea.addEventListener('input', () => {
-        if (isSyncingNoteFromCloud) return;
+        if (!estAdmin || isSyncingNoteFromCloud) return; // lecture seule service client
         mettreAJourCompteurBlocNotes();
         if (blocNotesStatus) blocNotesStatus.textContent = "Modification en cours...";
         clearTimeout(saveNoteTimeout);
@@ -858,7 +940,7 @@
 
     if (btnEffacerBlocNotes && blocNotesTextarea) {
       btnEffacerBlocNotes.addEventListener('click', () => {
-        if (!blocNotesTextarea.value.trim()) return;
+        if (!estAdmin || !blocNotesTextarea.value.trim()) return;
         if (confirm("Vider le contenu du bloc-notes ?")) {
           blocNotesTextarea.value = "";
           mettreAJourCompteurBlocNotes();
@@ -926,17 +1008,19 @@
       const password = adminPasswordInput.value;
       if (!email || !password) { alert("❌ Renseigne ton e-mail et ton mot de passe."); return; }
       try {
-        await auth.signInWithEmailAndPassword(email, password);
+        const resultat = await auth.signInWithEmailAndPassword(email, password);
+        const role = appliquerRoleUtilisateur(resultat.user);
+        if (!role) {
+          try { await auth.signOut(); } catch(e) {}
+          appliquerRoleUtilisateur(null);
+          alert("🔒 Ce compte n'est pas autorisé dans cette appli.\n\nSeuls le compte admin et le compte service client en lecture seule peuvent se connecter.");
+          adminPasswordInput.value = '';
+          adminPasswordInput.focus();
+          return;
+        }
         adminLoginModal.style.display = 'none';
         adminPasswordInput.value = '';
-        estAdmin = true;
-        btnToggleAdmin.innerHTML = "🔓 Mode Admin : ON"; const _hs=document.getElementById("headerAdminStatus"); if(_hs) _hs.textContent="Mode Admin : ON";
-        btnToggleAdmin.style.color = "#16a34a";
-        document.getElementById('adminMenuOptions').style.display = "block";
-        document.getElementById('adminExportOptions').style.display = "flex";
-        document.getElementById('sectionPreparation').style.display = "block";
-        document.getElementById('sectionBlocNotes').style.display = "block";
-        if (adminCallback) { const cb = adminCallback; adminCallback = null; cb(true); }
+        if (adminCallback) { const cb = adminCallback; adminCallback = null; cb(role === 'admin'); }
       } catch (e) {
         alert("❌ Connexion refusée : vérifie ton e-mail et ton mot de passe.");
         adminPasswordInput.value = '';
@@ -947,12 +1031,12 @@
     document.getElementById('btnSubmitAdminLogin').addEventListener('click', validerPasswordAdmin);
     document.getElementById('btnForgotPassword').addEventListener('click', async () => {
       const email = adminEmailInput.value.trim();
-      if (!email) { alert("✉️ Écris d'abord ton adresse e-mail admin dans le champ du haut, puis appuie sur « Mot de passe oublié ? »."); adminEmailInput.focus(); return; }
+      if (!email) { alert("✉️ Écris d'abord ton adresse e-mail dans le champ du haut, puis appuie sur « Mot de passe oublié ? »."); adminEmailInput.focus(); return; }
       try {
         await auth.sendPasswordResetEmail(email);
         alert("✅ E-mail de réinitialisation envoyé à " + email + ". Ouvre ta boîte mail, clique sur le lien et choisis un nouveau mot de passe. Pense à regarder dans les spams si tu ne le vois pas.");
       } catch (e) {
-        alert("❌ Envoi impossible : vérifie que l'adresse e-mail est bien celle de ton compte admin.");
+        alert("❌ Envoi impossible : vérifie que l'adresse e-mail est bien celle de ton compte.");
       }
     });
 
@@ -961,8 +1045,12 @@
 
     function requireAdmin(actionFn, options) {
       const lectureSeule = options && options.lectureSeule;
+      if (estServiceClientLectureSeule && !lectureSeule) {
+        alert("👁️ Mode lecture seule : tu peux consulter les reliquats et le bloc-notes, mais rien modifier.");
+        return;
+      }
       if (!lectureSeule && bloquerEcritureHorsLigne()) return;
-      if (estAdmin) { actionFn(); }
+      if (estAdmin || (lectureSeule && estServiceClientLectureSeule)) { actionFn(); }
       else if (!enLigne) { bloquerEcritureHorsLigne(); }
       else { ouvrirModaleAdmin((succ) => { if (succ) actionFn(); }); }
     }
@@ -998,19 +1086,14 @@
     const badgeCount = document.getElementById('badgeCount');
 
     // Si la session Firebase est encore active au rechargement, restaurer
-    // l'interface admin (dont le bloc-notes) sans redemander le mot de passe.
+    // l'interface selon le rôle (admin ou service client lecture seule)
+    // sans redemander le mot de passe. Un compte inconnu est déconnecté.
     auth.onAuthStateChanged((user) => {
-      if (user && !estAdmin) {
-        estAdmin = true;
-        if (btnToggleAdmin) {
-          btnToggleAdmin.innerHTML = "🔓 Mode Admin : ON"; const _hs=document.getElementById("headerAdminStatus"); if(_hs) _hs.textContent="Mode Admin : ON";
-          btnToggleAdmin.style.color = "#16a34a";
-        }
-        document.getElementById('adminMenuOptions').style.display = "block";
-        document.getElementById('adminExportOptions').style.display = "flex";
-        document.getElementById('sectionPreparation').style.display = "block";
-        document.getElementById('sectionBlocNotes').style.display = "block";
-        rafraichirAffichageActuel();
+      if (!user) { appliquerRoleUtilisateur(null); return; }
+      const role = appliquerRoleUtilisateur(user);
+      if (!role) {
+        auth.signOut().catch(() => {});
+        appliquerRoleUtilisateur(null);
       }
     });
 
@@ -1020,31 +1103,26 @@
     if (btnToggleAdmin) {
       btnToggleAdmin.addEventListener('click', () => {
         dropdownMenu.classList.remove('show');
+        if (estServiceClientLectureSeule) {
+          alert("👁️ Mode lecture seule : tu peux consulter les reliquats et le bloc-notes, mais rien modifier.\n\nPour te déconnecter, utilise « 🚪 Déconnecter » dans le menu.");
+          return;
+        }
         if (!estAdmin) {
-          ouvrirModaleAdmin((succ) => { 
-            if (succ) { 
-              alert("✅ Mode Admin ON"); 
-              document.getElementById('sectionPreparation').style.display = "block";
-              document.getElementById('sectionBlocNotes').style.display = "block";
-              document.getElementById('adminExportOptions').style.display = "flex";
-              rafraichirAffichageActuel();
+          ouvrirModaleAdmin((succ) => {
+            if (succ) {
+              alert("✅ Mode Admin ON");
               if (modal.style.display === "flex" && activeModalCmdId !== null) {
                 const updatedCmd = commandes.find(c => c.id === activeModalCmdId);
                 if (updatedCmd) ouvrirModal(updatedCmd);
               }
-            } 
+            } else if (estServiceClientLectureSeule) {
+              alert("👁️ Mode lecture seule : bloc-notes et reliquats consultables, rien de modifiable.");
+            }
           });
         } else {
           auth.signOut();
-          estAdmin = false;
-          btnToggleAdmin.innerHTML = "🔒 Mode Admin : OFF"; const _hs2=document.getElementById("headerAdminStatus"); if(_hs2) _hs2.textContent="Mode Admin : OFF";
-          btnToggleAdmin.style.color = "var(--text)";
-          document.getElementById('adminMenuOptions').style.display = "none";
-          document.getElementById('adminExportOptions').style.display = "none";
-          document.getElementById('sectionPreparation').style.display = "none";
-          document.getElementById('sectionBlocNotes').style.display = "none";
+          appliquerRoleUtilisateur(null);
           alert("🔒 Mode Admin OFF");
-          rafraichirAffichageActuel();
           if (modal.style.display === "flex" && activeModalCmdId !== null) {
             const updatedCmd = commandes.find(c => c.id === activeModalCmdId);
             if (updatedCmd) ouvrirModal(updatedCmd);
@@ -1122,16 +1200,16 @@
         // Bloc-notes : enregistrer tout de suite ce qui vient d'être
         // tapé (sans attendre le délai d'enregistrement automatique).
         try {
-          if (blocNotesTextarea) {
+          if (blocNotesTextarea && estAdmin) {
             clearTimeout(saveNoteTimeout);
             const texteNote = blocNotesTextarea.value;
             try { localStorage.setItem('reliquats_bloc_notes', texteNote); } catch(e) {}
-            if (estAdmin && enLigne) {
+            if (enLigne) {
               await Promise.race([
                 db.ref('bloc_notes_reliquats').set(texteNote),
                 new Promise(resolve => setTimeout(resolve, 900))
               ]).catch(() => {});
-            } else if (estAdmin) {
+            } else {
               try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
             }
           }
@@ -1164,18 +1242,10 @@
     if (btnDeconnecter) {
       btnDeconnecter.addEventListener('click', async () => {
         if (dropdownMenu) dropdownMenu.classList.remove('show');
-        // Fermer réellement la session admin, sinon le mode admin
-        // réapparaîtrait au rechargement (onAuthStateChanged).
+        // Fermer réellement la session, sinon elle réapparaîtrait au
+        // rechargement (onAuthStateChanged), admin comme lecture seule.
         try { await auth.signOut(); } catch(e) {}
-        estAdmin = false;
-        if (btnToggleAdmin) {
-          btnToggleAdmin.innerHTML = "🔒 Mode Admin : OFF"; const _hs2=document.getElementById("headerAdminStatus"); if(_hs2) _hs2.textContent="Mode Admin : OFF";
-          btnToggleAdmin.style.color = "var(--text)";
-        }
-        document.getElementById('adminMenuOptions').style.display = "none";
-        document.getElementById('adminExportOptions').style.display = "none";
-        document.getElementById('sectionPreparation').style.display = "none";
-        document.getElementById('sectionBlocNotes').style.display = "none";
+        appliquerRoleUtilisateur(null);
         fermerVuesSecondaires();
         reinitialiserFiltresAffichage();
         if (appScreen) appScreen.style.display = 'none';
@@ -1897,7 +1967,7 @@
       });
     }
     auth.onAuthStateChanged((user) => {
-      if (user) { ecouterClientsFirebase(); if (clientsActif) afficherClients(); }
+      if (user && roleUtilisateur(user) === 'admin') { ecouterClientsFirebase(); if (clientsActif) afficherClients(); }
       else if (clientsActif) afficherClients();
     });
 
@@ -2016,6 +2086,7 @@
     }
 
     function basculerClients(ouvrir, defiler = true) {
+      if (ouvrir && estServiceClientLectureSeule) return; // pas de page Clients en lecture seule
       if (ouvrir && tableauBordActif) basculerTableauBord(false, false);
       clientsActif = ouvrir;
       const section = document.getElementById('sectionClients');
