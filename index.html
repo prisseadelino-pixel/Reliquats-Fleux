@@ -780,6 +780,32 @@
     const btnEffacerBlocNotes = document.getElementById('btnEffacerBlocNotes');
     let saveNoteTimeout = null;
     let isSyncingNoteFromCloud = false;
+    // Correction 30/12/2026 : Adel ne pouvait pas supprimer partiellement
+    // du texte dans le bloc-notes, l'écouteur Firebase réécrivait le champ
+    // dès qu'un texte distant différent arrivait, y compris pendant
+    // qu'il tapait/effaçait (enregistrement différé de 350 ms).
+    // Règle : tant qu'Adel édite (champ actif ou modification non encore
+    // enregistrée), aucun texte distant ne touche au champ affiché.
+    let blocNotesEditionEnCours = false; // modification locale non confirmée par Firebase
+    let blocNotesDernierTexteEnvoye = null; // pour reconnaître l'écho de ses propres enregistrements
+    let blocNotesTexteDistantEnAttente = null; // reçu pendant que le champ a le focus, sans modification en cours
+    function blocNotesEnEdition() {
+      return blocNotesEditionEnCours || document.activeElement === blocNotesTextarea;
+    }
+    function appliquerTexteDistantBlocNotes(remoteText) {
+      isSyncingNoteFromCloud = true;
+      blocNotesTextarea.value = remoteText;
+      try { localStorage.setItem('reliquats_bloc_notes', remoteText); } catch(e) {}
+      mettreAJourCompteurBlocNotes();
+      if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
+      isSyncingNoteFromCloud = false;
+    }
+    function lancerAutomatisationsBlocNotes() {
+      // Jamais pendant qu'Adel édite : elles réécriraient le champ sous
+      // son curseur. Elles repartent à la sortie du champ / synchro.
+      if (!estAdmin || blocNotesEnEdition()) return;
+      ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
+    }
 
     function mettreAJourCompteurBlocNotes() {
       if (!blocNotesTextarea || !blocNotesCount) return;
@@ -789,6 +815,8 @@
 
     function sauvegarderBlocNotes(texte) {
       if (!estAdmin) return; // service client : lecture seule, aucune écriture
+      blocNotesDernierTexteEnvoye = texte;
+      blocNotesEditionEnCours = true; // jusqu'à confirmation Firebase
       try { localStorage.setItem('reliquats_bloc_notes', texte); } catch(e) {}
       if (!enLigne) {
         try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
@@ -797,8 +825,11 @@
       }
       if (blocNotesStatus) blocNotesStatus.textContent = "Enregistrement...";
       db.ref('bloc_notes_reliquats').set(texte).then(() => {
+        // Confirmé : l'édition n'est terminée que si Adel n'a rien
+        // retapé entre-temps (sinon la version plus récente repartira).
+        if (blocNotesTextarea && blocNotesTextarea.value === texte) blocNotesEditionEnCours = false;
         try { localStorage.removeItem('reliquats_bloc_notes_en_attente'); } catch(e) {}
-        if (blocNotesStatus) blocNotesStatus.textContent = "Enregistré";
+        if (blocNotesStatus && !blocNotesEditionEnCours) blocNotesStatus.textContent = "Enregistré";
       }).catch(() => {
         try { localStorage.setItem('reliquats_bloc_notes_en_attente', '1'); } catch(e) {}
         if (blocNotesStatus) blocNotesStatus.textContent = "Enregistré en local";
@@ -814,7 +845,7 @@
     ];
     const ANOMALIES_RETIREES = ["table d'appoint Space HK Living", "vase Pichet Artist 78771"];
     function ajouterAnomaliesJennyfer() {
-      if (!blocNotesTextarea || !estAdmin) return; // automatisation admin seul
+      if (!blocNotesTextarea || !estAdmin || blocNotesEnEdition()) return; // automatisation admin seul, jamais pendant l'édition
       let texte = blocNotesTextarea.value || '';
       // Retirer les anomalies qu'Adel a jugées normales (29/12/2026) et
       // nettoyer l'ancien libellé « Anomalie Jennyfer » déjà dans ses notes,
@@ -823,10 +854,22 @@
       texte = texte.replace(/Anomalie Jennyfer/g, 'Anomalie');
       texte = texte.split(/\n\s*\n/).filter(par => !ANOMALIES_RETIREES.some(f => par.includes(f))).join('\n\n');
       if (texte !== avantNettoyage) { blocNotesTextarea.value = texte; mettreAJourCompteurBlocNotes(); sauvegarderBlocNotes(texte); }
+      // Une anomalie déjà ajoutée (ou déjà présente) puis supprimée
+      // manuellement par Adel ne doit jamais revenir toute seule :
+      // on mémorise celles déjà vues sur cet appareil.
+      let anomaliesDejaVues = [];
+      try { anomaliesDejaVues = JSON.parse(localStorage.getItem('reliquats_anomalies_deja_vues') || '[]'); } catch(e) {}
       let modifie = false;
       ANOMALIES_JENNYFER.forEach(a => {
-        if (!texte.includes(a.slice(0, 60))) { texte = (texte ? texte.replace(/\s+$/, '') + "\n\n" : '') + a; modifie = true; }
+        const prefixe = a.slice(0, 60);
+        if (texte.includes(prefixe)) {
+          if (!anomaliesDejaVues.includes(prefixe)) anomaliesDejaVues.push(prefixe);
+        } else if (!anomaliesDejaVues.includes(prefixe)) {
+          texte = (texte ? texte.replace(/\s+$/, '') + "\n\n" : '') + a; modifie = true;
+          anomaliesDejaVues.push(prefixe);
+        }
       });
+      try { localStorage.setItem('reliquats_anomalies_deja_vues', JSON.stringify(anomaliesDejaVues)); } catch(e) {}
       if (modifie) { blocNotesTextarea.value = texte; mettreAJourCompteurBlocNotes(); sauvegarderBlocNotes(texte); }
     }
 
@@ -836,7 +879,7 @@
     // « à rembourser » avec un numéro de commande dont le reliquat n'existe
     // plus sont barrées automatiquement, pour qu'Adel le voie tout de suite.
     function barrerRemboursementsTermines() {
-      if (!blocNotesTextarea || !estAdmin || !donneesFraichesRecues) return;
+      if (!blocNotesTextarea || !estAdmin || !donneesFraichesRecues || blocNotesEnEdition()) return;
       const numeros = new Set(commandes.map(c => String(c.numero || '').replace(/\D/g, '')));
       const texte = blocNotesTextarea.value || '';
       // Paragraphes séparés par une ligne vide ; un paragraphe parlant de
@@ -898,20 +941,33 @@
             if (roleActuel !== 'admin') return;
             let noteEnAttente = false;
             try { noteEnAttente = localStorage.getItem('reliquats_bloc_notes_en_attente') === '1'; } catch(e) {}
-            if (noteEnAttente && enLigne) { ajouterAnomaliesJennyfer(); barrerRemboursementsTermines(); }
+            if (noteEnAttente && enLigne && !blocNotesEditionEnCours) {
+              // Version gardée hors connexion : c'est elle qui part dans
+              // Firebase, le texte distant plus ancien ne l'écrase pas.
+              lancerAutomatisationsBlocNotes();
+              sauvegarderBlocNotes(blocNotesTextarea.value);
+            }
             else if (val !== null && val !== undefined) {
               const remoteText = String(val);
-              if (remoteText !== blocNotesTextarea.value) {
-                isSyncingNoteFromCloud = true;
-                blocNotesTextarea.value = remoteText;
-                try { localStorage.setItem('reliquats_bloc_notes', remoteText); } catch(e) {}
-                mettreAJourCompteurBlocNotes();
-                if (blocNotesStatus) blocNotesStatus.textContent = "Synchronisé";
-                isSyncingNoteFromCloud = false;
+              if (remoteText === blocNotesTextarea.value) {
+                // Déjà le même texte (souvent l'écho de son propre
+                // enregistrement) : rien à réécrire dans le champ.
+                lancerAutomatisationsBlocNotes();
+              } else if (blocNotesEditionEnCours) {
+                // Adel tape/efface ou son enregistrement n'est pas encore
+                // confirmé : on ne touche surtout pas à son texte, sa
+                // version partira dans Firebase et fera foi.
+              } else if (document.activeElement === blocNotesTextarea) {
+                // Champ actif sans modification en cours : on garde le
+                // texte distant pour la sortie du champ, sans déplacer
+                // son curseur ni sa sélection.
+                blocNotesTexteDistantEnAttente = remoteText;
+              } else {
+                appliquerTexteDistantBlocNotes(remoteText);
+                lancerAutomatisationsBlocNotes();
               }
-              ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
             } else {
-              ajouterAnomaliesJennyfer(); barrerRemboursementsTermines();
+              lancerAutomatisationsBlocNotes();
             }
           }, () => {
             blocNotesSyncActive = false;
@@ -929,12 +985,27 @@
 
       blocNotesTextarea.addEventListener('input', () => {
         if (!estAdmin || isSyncingNoteFromCloud) return; // lecture seule service client
+        blocNotesEditionEnCours = true;
+        blocNotesTexteDistantEnAttente = null; // sa version en cours prime sur tout texte distant reçu avant
         mettreAJourCompteurBlocNotes();
         if (blocNotesStatus) blocNotesStatus.textContent = "Modification en cours...";
         clearTimeout(saveNoteTimeout);
         saveNoteTimeout = setTimeout(() => {
           sauvegarderBlocNotes(blocNotesTextarea.value);
         }, 350);
+      });
+
+      blocNotesTextarea.addEventListener('blur', () => {
+        if (!estAdmin) return;
+        // Sortie du champ : appliquer le texte distant reçu pendant que
+        // le champ était actif, seulement si aucune modification locale
+        // n'est en attente d'enregistrement.
+        if (!blocNotesEditionEnCours && blocNotesTexteDistantEnAttente !== null
+            && blocNotesTexteDistantEnAttente !== blocNotesTextarea.value) {
+          appliquerTexteDistantBlocNotes(blocNotesTexteDistantEnAttente);
+        }
+        blocNotesTexteDistantEnAttente = null;
+        lancerAutomatisationsBlocNotes();
       });
     }
 
@@ -1203,6 +1274,7 @@
           if (blocNotesTextarea && estAdmin) {
             clearTimeout(saveNoteTimeout);
             const texteNote = blocNotesTextarea.value;
+            blocNotesDernierTexteEnvoye = texteNote;
             try { localStorage.setItem('reliquats_bloc_notes', texteNote); } catch(e) {}
             if (enLigne) {
               await Promise.race([
