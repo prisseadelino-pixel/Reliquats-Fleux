@@ -541,7 +541,7 @@
   <div id="pasteModal" class="modal" style="display: none; z-index: 3000;">
     <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: 90%; max-width: 600px; display: flex; flex-direction: column; gap: 1rem; margin: auto;">
       <h3 style="color: var(--primary-text); font-size: 1.1rem;">📋 Coller un tableau Excel</h3>
-      <p style="font-size: 0.85rem; color: var(--subtext);">Colle directement les lignes de ton tableau Excel (les 9 colonnes seront lues) :</p>
+      <p style="font-size: 0.85rem; color: var(--subtext);">Colle directement les lignes de ton tableau Excel (9 colonnes, ou 10 avec le Statut de l'export, tout sera lu) :</p>
       <textarea id="pasteTextarea" rows="8" placeholder="Colle ton tableau ici (Ctrl+V)..." style="width: 100%; font-family: monospace; font-size: 0.85rem; padding: 0.5rem;"></textarea>
       <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
         <button type="button" class="btn-secondary" id="btnCancelPaste" style="width: auto;">Annuler</button>
@@ -2991,8 +2991,17 @@
             const qteRaw = parts[6];
             const qteCSV = !isNaN(qteRaw) && qteRaw !== '' ? Number(qteRaw) : 1;
             const boutiqueCSV = String(parts[7] || '').trim();
+            // Colonnes 9 et 10 facultatives : un fichier de 9 colonnes
+            // (Date Dispo sans Statut) reste accepté, tout comme
+            // l'export de l'appli en 10 colonnes (avec Statut).
+            const dateDispoCSV = parts[8] ? formaterDateExcel(parts[8]) : '';
+            const statutCSV = String(parts[9] || '').trim().toLowerCase();
+            const urgenteCSV = statutCSV.includes('urgent');
+            const controleCSV = !urgenteCSV && (statutCSV.includes('contrôl') || statutCSV.includes('control'));
 
             if (!refCSV) return;
+            // Ligne d'en-tête d'un fichier exporté puis recollé : ignorée
+            if (refCSV.toLowerCase() === 'référence' && numeroClean.toLowerCase().includes('commande')) return;
             parsedCount++;
 
             let photoAuto = "";
@@ -3009,7 +3018,8 @@
             const existingArtIndex = groupCommandes[numeroClean].articles.findIndex(a => String(a.ref).trim() === cleanRefKey && String(a.fournisseur || '').trim() === fournisseurCSV);
             if (existingArtIndex === -1) {
               groupCommandes[numeroClean].articles.push({ 
-                photo: photoAuto, fournisseur: fournisseurCSV, ref: cleanRefKey, codeBarre: eanCSV, quantite: qteCSV, dateDispo: "", remarqueArticle: designationCSV, boutique: boutiqueCSV 
+                photo: photoAuto, fournisseur: fournisseurCSV, ref: cleanRefKey, codeBarre: eanCSV, quantite: qteCSV, dateDispo: dateDispoCSV, remarqueArticle: designationCSV, boutique: boutiqueCSV,
+                urgente: urgenteCSV, controle: controleCSV
               });
             }
           });
