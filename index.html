@@ -333,7 +333,7 @@
     .client-form label { margin-bottom:.15rem; }
 
     /* --- Picking (maquette approuvée par Adel le 01/01/2027, admin uniquement) --- */
-    header .btn-picking { background:#d97706; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; cursor:pointer; white-space:nowrap; display:none; }
+    header .btn-picking { background:#d97706; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; cursor:pointer; white-space:nowrap; }
     header .btn-picking:active { transform:scale(.97); }
     #sectionPicking { display:none; }
     .picking-barre { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.7rem; }
@@ -700,7 +700,7 @@
       if (btnClientsHeader) btnClientsHeader.style.display = estServiceClientLectureSeule ? 'none' : '';
       if (estServiceClientLectureSeule && clientsActif && typeof basculerClients === 'function') basculerClients(false, false);
       const btnPickingHeader = document.getElementById('btnPicking');
-      if (btnPickingHeader) btnPickingHeader.style.display = estAdmin ? '' : 'none';
+      if (btnPickingHeader) btnPickingHeader.style.display = estAdmin ? 'inline-block' : 'none';
       if (!estAdmin && pickingActif && typeof basculerPicking === 'function') basculerPicking(false, false);
       if (estAdmin && pickingActif && typeof afficherPicking === 'function') afficherPicking();
       if (typeof rafraichirAffichageActuel === 'function') {
