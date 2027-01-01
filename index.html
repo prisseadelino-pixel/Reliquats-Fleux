@@ -294,7 +294,8 @@
       .header-controls::before { content:""; order:4; flex-basis:100%; height:0; margin:-.45rem 0; }
       header .btn-tableau-bord { order:5; }
       header .btn-clients { order:6; }
-      header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-clients, header .btn-theme { padding:.55rem .7rem; font-size:.88rem; border-radius:12px; }
+      header .btn-picking { order:7; }
+      header .btn-nav-home, header .btn-tableau-bord, header .btn-menu-hamburger, header .btn-clients, header .btn-picking, header .btn-theme { padding:.55rem .7rem; font-size:.88rem; border-radius:12px; }
       header .btn-theme { font-size:1rem; }
     }
 
@@ -330,6 +331,29 @@
     .client-note { color:var(--subtext); font-size:.85rem; line-height:1.45; }
     .client-form { display:flex; flex-direction:column; gap:.55rem; border-top:1px solid var(--border); padding-top:.7rem; margin-top:.2rem; }
     .client-form label { margin-bottom:.15rem; }
+
+    /* --- Picking (maquette approuvée par Adel le 01/01/2027, admin uniquement) --- */
+    header .btn-picking { background:#d97706; color:#fff; border:none; border-radius:14px; padding:.65rem .9rem; font-family:'Archivo',system-ui,sans-serif; font-weight:700; cursor:pointer; white-space:nowrap; display:none; }
+    header .btn-picking:active { transform:scale(.97); }
+    #sectionPicking { display:none; }
+    .picking-barre { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.7rem; }
+    .picking-barre input[type="text"] { flex:1; min-width:180px; }
+    .picking-barre select { width:auto; }
+    .picking-compteurs { font-weight:700; margin:.4rem 0 .8rem; }
+    .picking-table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; }
+    .picking-table { width:100%; border-collapse:collapse; min-width:780px; }
+    .picking-table th { background:#101c3f; color:#fff; text-align:left; padding:.6rem; font-size:.88rem; }
+    .picking-table td { border-top:1px solid var(--border); padding:.55rem .6rem; vertical-align:middle; word-break:break-word; }
+    .picking-photo { width:72px; height:72px; object-fit:contain; border-radius:8px; border:1px solid var(--border); background:var(--card-bg); display:block; }
+    .picking-sans-photo { width:72px; min-height:72px; display:flex; align-items:center; justify-content:center; text-align:center; border:1px dashed var(--border); border-radius:8px; color:var(--subtext); font-size:.72rem; padding:.3rem; box-sizing:border-box; }
+    @media (max-width:700px) {
+      .picking-table { min-width:0; }
+      .picking-table thead { display:none; }
+      .picking-table tr { display:block; border-top:1px solid var(--border); padding:.5rem; }
+      .picking-table td { display:flex; justify-content:space-between; gap:1rem; border-top:none; padding:.3rem .2rem; }
+      .picking-table td::before { content:attr(data-label); color:var(--subtext); font-size:.82rem; font-weight:700; flex-shrink:0; }
+      .picking-photo, .picking-sans-photo { width:96px; height:96px; }
+    }
     .clients-verrou { text-align:center; padding:2rem 1rem; color:var(--subtext); font-size:1rem; line-height:1.5; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -354,6 +378,7 @@
         <button class="btn-nav-home" id="btnRetourAccueil" type="button">🏠 Accueil</button>
         <button class="btn-tableau-bord" id="btnTableauBord" type="button">📊 Tableau de bord</button>
         <button class="btn-clients" id="btnClients" type="button">👥 Clients</button>
+        <button class="btn-picking" id="btnPicking" type="button" style="display:none;">🧺 Picking</button>
         <button class="btn-theme" id="btnToggleTheme" type="button" title="Mode sombre / clair" aria-label="Mode sombre / clair">🌙</button>
         <button class="btn-menu-hamburger" id="btnMenu" type="button" title="Menu options">☰</button>
         
@@ -404,6 +429,36 @@
           <span class="client-note" id="clientsStatutStockage"></span>
         </div>
         <div class="clients-grille" id="grilleClients"></div>
+      </div>
+    </section>
+
+
+    <section class="card" id="sectionPicking">
+      <div class="tb-header">
+        <span class="tb-title">🧺 Picking du jour</span>
+        <button class="btn-nav-home" id="btnRetourReliquatsPicking" type="button">📋 Retour aux reliquats</button>
+      </div>
+      <div id="pickingVerrou" class="clients-verrou" style="display:none;">🔒 Connecte-toi en admin pour voir la picking.<br>La page Picking n’est visible qu’en mode administrateur.</div>
+      <div id="pickingContenuAdmin" style="display:none;">
+        <p class="client-note" id="pickingStatut" style="margin-bottom:.8rem;"></p>
+        <div class="picking-barre">
+          <button type="button" class="btn-tb-voir-tout" id="btnImporterPicking">⬆️ Importer le fichier Excel de picking</button>
+          <input type="file" id="fichierImporterPicking" accept=".xlsx,.csv,.txt,.tsv" style="display:none;">
+          <button type="button" class="btn-tb-voir-tout" id="btnCollerPicking">📋 Coller les lignes</button>
+          <button type="button" class="btn-tb-voir-tout" id="btnViderPicking">🗑️ Vider la liste</button>
+        </div>
+        <div id="zoneCollerPicking" style="display:none; margin-bottom:.8rem;">
+          <textarea id="texteCollerPicking" rows="6" placeholder="Colle ici les lignes copiées depuis Excel (avec les en-têtes Dépôt, Fournisseur, Code article, Désignation, Code à barre, Qté cde...)" style="width:100%; box-sizing:border-box;"></textarea>
+          <button type="button" class="btn-tb-voir-tout" id="btnValiderCollerPicking" style="margin-top:.5rem;">✅ Importer les lignes collées</button>
+        </div>
+        <div class="picking-barre">
+          <input type="text" id="recherchePicking" placeholder="🔍 Rechercher un article, un fournisseur, un EAN..." autocomplete="off">
+          <select id="filtreBoutiquePicking" title="Filtrer par boutique">
+            <option value="">-- Toutes les boutiques --</option>
+          </select>
+        </div>
+        <p class="picking-compteurs" id="pickingCompteurs"></p>
+        <div id="pickingTableau"></div>
       </div>
     </section>
 
@@ -644,6 +699,10 @@
       const btnClientsHeader = document.getElementById('btnClients');
       if (btnClientsHeader) btnClientsHeader.style.display = estServiceClientLectureSeule ? 'none' : '';
       if (estServiceClientLectureSeule && clientsActif && typeof basculerClients === 'function') basculerClients(false, false);
+      const btnPickingHeader = document.getElementById('btnPicking');
+      if (btnPickingHeader) btnPickingHeader.style.display = estAdmin ? '' : 'none';
+      if (!estAdmin && pickingActif && typeof basculerPicking === 'function') basculerPicking(false, false);
+      if (estAdmin && pickingActif && typeof afficherPicking === 'function') afficherPicking();
       if (typeof rafraichirAffichageActuel === 'function') {
         try { rafraichirAffichageActuel(); } catch(e) {}
       }
@@ -656,6 +715,7 @@
     let vueGlobaleActive = false;
     let tableauBordActif = false;
     let clientsActif = false;
+    let pickingActif = false;
     let tableauBordTousFournisseurs = false;
     let restaurationFiltreBoutique = null; // filtre boutique à réappliquer après un rafraîchissement via Accueil
     let quickGalleryTarget = null;
@@ -1237,6 +1297,7 @@
     function fermerVuesSecondaires() {
       if (typeof basculerClients === 'function') basculerClients(false, false);
       if (typeof basculerTableauBord === 'function') basculerTableauBord(false, false);
+      if (typeof basculerPicking === 'function') basculerPicking(false, false);
       if (typeof basculerFormulaireReliquats === 'function') basculerFormulaireReliquats(false);
       vueGlobaleActive = false;
       const btnVue = document.getElementById('btnToggleVueGlobale');
@@ -1295,7 +1356,7 @@
         } catch(e) {}
         const valeur = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
         const etat = {
-          vue: clientsActif ? 'clients' : (tableauBordActif ? 'tableau' : 'reliquats'),
+          vue: pickingActif ? 'picking' : (clientsActif ? 'clients' : (tableauBordActif ? 'tableau' : 'reliquats')),
           vueGlobale: !!vueGlobaleActive,
           ordreCroissant: !!ordreCroissant,
           tableauTousFournisseurs: !!tableauBordTousFournisseurs,
@@ -1305,6 +1366,8 @@
           dateDebut: valeur('dateDebutFiltre'),
           dateFin: valeur('dateFinFiltre'),
           rechercheClients: valeur('rechercheClients'),
+          recherchePicking: valeur('recherchePicking'),
+          filtreBoutiquePicking: valeur('filtreBoutiquePicking'),
           triClients: valeur('triClients'),
           listesClientsOuvertes: (typeof clientsListesOuvertes !== 'undefined' && clientsListesOuvertes)
             ? Array.from(clientsListesOuvertes) : [],
@@ -1603,6 +1666,7 @@
           }
         });
         copieLocale.enregistrer('catalogue', catalogueArticles);
+        if (pickingActif && typeof afficherPicking === 'function') afficherPicking();
       }).catch(() => {});
     }
 
@@ -1907,6 +1971,7 @@
       if (vueGlobaleActive) afficherVueGlobale();
       if (tableauBordActif) afficherTableauBord();
       if (clientsActif && typeof afficherClients === 'function') afficherClients();
+      if (pickingActif && typeof afficherPicking === 'function') afficherPicking();
     }
 
     function trierEtAfficherGalerie() {
@@ -2011,6 +2076,7 @@
 
     function basculerTableauBord(ouvrir, defiler = true) {
       if (ouvrir && clientsActif) basculerClients(false, false);
+      if (ouvrir && pickingActif && typeof basculerPicking === 'function') basculerPicking(false, false);
       tableauBordActif = ouvrir;
       const section = document.getElementById('sectionTableauBord');
       const layout = document.getElementById('mainLayout');
@@ -2229,6 +2295,7 @@
     function basculerClients(ouvrir, defiler = true) {
       if (ouvrir && estServiceClientLectureSeule) return; // pas de page Clients en lecture seule
       if (ouvrir && tableauBordActif) basculerTableauBord(false, false);
+      if (ouvrir && pickingActif && typeof basculerPicking === 'function') basculerPicking(false, false);
       clientsActif = ouvrir;
       const section = document.getElementById('sectionClients');
       const layout = document.getElementById('mainLayout');
@@ -2314,6 +2381,419 @@
         fichierImporterClients.value = '';
       });
     }
+
+
+    // --- Picking (maquette approuvée par Adel le 01/01/2027) ---
+    // Page visible uniquement en mode administrateur : bouton masqué
+    // hors admin (service client compris), contenu verrouillé sans
+    // admin. La liste du jour est gardée sur l'appareil
+    // (localStorage), aucun nœud Firebase nouveau : les photos sont
+    // cherchées dans le catalogue Firebase déjà chargé
+    // (catalogue_photos), par code article + fournisseur, sinon par
+    // code EAN, sinon dans les reliquats déjà en base.
+    // Import : fichier Excel (.xlsx lu directement, sans service
+    // extérieur), .csv, ou lignes collées. Colonnes de la liste
+    // « Articles en commande client (e-commerce) » d'Adel : Dépôt,
+    // Fournisseur, Code article, Désignation, Taille, Code à barre,
+    // Qté à liv, Type d'envoi, N° cde, Qté cde, Stock. Le cas deux
+    // lignes par article (sous-ligne type d'envoi / n° de commande /
+    // qté cde) est rattaché à l'article au-dessus. À recaler avec le
+    // tableau exact qu'Adel enverra à sa reprise du lundi.
+    let pickingData = { dateImport: null, lignes: [] };
+    try {
+      const brutPicking = JSON.parse(localStorage.getItem('reliquats_picking_jour') || 'null');
+      if (brutPicking && Array.isArray(brutPicking.lignes)) pickingData = brutPicking;
+    } catch(e) {}
+
+    function normaliserEntetePicking(v) {
+      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    const ALIAS_COLONNES_PICKING = {
+      boutique: ['depot', 'n boutique', 'no boutique', 'numero boutique', 'boutique', 'magasin'],
+      fournisseur: ['fournisseur'],
+      codeArticle: ['code article', 'reference', 'ref', 'code'],
+      designation: ['designation', 'libelle', 'article'],
+      taille: ['taille'],
+      ean: ['code a barre', 'code barre', 'code barres', 'code ean', 'ean'],
+      qteLiv: ['qte a liv', 'qte a livrer', 'quantite a livrer'],
+      typeEnvoi: ['type d envoi', 'type envoi', 'envoi'],
+      numeroCommande: ['n cde', 'no cde', 'numero commande', 'n commande', 'commande'],
+      qteCde: ['qte cde', 'quantite commandee', 'qte commandee', 'quantite', 'qte'],
+      stock: ['stock']
+    };
+
+    function cartographierColonnesPicking(ligne) {
+      const map = {};
+      (ligne || []).forEach((cellule, idx) => {
+        const n = normaliserEntetePicking(cellule);
+        if (!n) return;
+        Object.keys(ALIAS_COLONNES_PICKING).forEach(champ => {
+          if (map[champ] === undefined && ALIAS_COLONNES_PICKING[champ].includes(n)) map[champ] = idx;
+        });
+      });
+      return map;
+    }
+
+    function estEntetePicking(map) {
+      return map.codeArticle !== undefined && (map.fournisseur !== undefined || map.ean !== undefined);
+    }
+
+    function lignesVersPicking(lignesBrutes) {
+      const lignes = (lignesBrutes || []).map(l => (l || []).map(c => String(c ?? '').trim()));
+      let map = null;
+      let debut = 0;
+      for (let i = 0; i < Math.min(lignes.length, 15); i++) {
+        const m = cartographierColonnesPicking(lignes[i]);
+        if (estEntetePicking(m)) { map = m; debut = i + 1; break; }
+      }
+      if (!map) {
+        // Sans en-tête : ordre de la liste imprimée d'Adel si la ligne
+        // est large, sinon l'ordre demandé (boutique, fournisseur,
+        // code article, code EAN, quantité commandée).
+        const largeur = Math.max(0, ...lignes.map(l => l.length));
+        map = largeur >= 8
+          ? { boutique: 0, fournisseur: 1, codeArticle: 2, designation: 3, taille: 4, ean: 5, qteLiv: 6, typeEnvoi: 7, numeroCommande: 8, qteCde: 9, stock: 10 }
+          : { boutique: 0, fournisseur: 1, codeArticle: 2, ean: 3, qteCde: 4 };
+        debut = 0;
+      }
+      const lire = (ligne, champ) => map[champ] !== undefined ? String(ligne[map[champ]] || '').trim() : '';
+      const resultat = [];
+      for (let i = debut; i < lignes.length; i++) {
+        const ligne = lignes[i];
+        if (!ligne.some(c => c)) continue;
+        if (estEntetePicking(cartographierColonnesPicking(ligne))) continue; // en-tête répété
+        const codeArticle = lire(ligne, 'codeArticle');
+        const fournisseur = lire(ligne, 'fournisseur');
+        const designation = lire(ligne, 'designation');
+        const ean = lire(ligne, 'ean').replace(/[\s.]/g, '');
+        const numeroCommande = lire(ligne, 'numeroCommande');
+        const qteCde = lire(ligne, 'qteCde');
+        const typeEnvoi = lire(ligne, 'typeEnvoi');
+        // Sous-ligne de l'impression : pas d'article, seulement le
+        // type d'envoi, le n° de commande et la qté commandée.
+        if (!codeArticle && !fournisseur && !designation && !ean && (numeroCommande || qteCde || typeEnvoi)) {
+          const precedent = resultat[resultat.length - 1];
+          if (precedent) {
+            if (numeroCommande) precedent.numeroCommande = numeroCommande;
+            if (typeEnvoi) precedent.typeEnvoi = typeEnvoi;
+            if (qteCde) precedent.quantiteCommandee = qteCde;
+          }
+          continue;
+        }
+        if (!codeArticle && !designation && !ean) continue;
+        resultat.push({
+          boutique: lire(ligne, 'boutique'),
+          fournisseur,
+          codeArticle,
+          designation,
+          taille: lire(ligne, 'taille'),
+          ean,
+          quantiteCommandee: qteCde || lire(ligne, 'qteLiv'),
+          typeEnvoi,
+          numeroCommande
+        });
+      }
+      return resultat;
+    }
+
+    function photoPicking(ligne) {
+      const entree = trouverEntreeCatalogue(ligne.codeArticle, ligne.fournisseur);
+      if (entree && entree.photo) return entree.photo;
+      const ean = String(ligne.ean || '').trim();
+      if (ean) {
+        const parEan = Object.values(catalogueArticles).find(item => item && item.photo && String(item.codeBarre || '').trim() === ean);
+        if (parEan) return parEan.photo;
+        if (typeof PHOTOS_FLEUX !== 'undefined' && PHOTOS_FLEUX[ean]) return PHOTOS_FLEUX[ean];
+        for (const cmd of commandes) {
+          const liste = Array.isArray(cmd.articles) ? cmd.articles : Object.values(cmd.articles || {});
+          const art = liste.find(a => a && a.photo && String(a.codeBarre || '').trim() === ean);
+          if (art) return art.photo;
+        }
+      }
+      return '';
+    }
+
+    function afficherPicking() {
+      const contenu = document.getElementById('pickingContenuAdmin');
+      const verrou = document.getElementById('pickingVerrou');
+      if (!contenu || !verrou) return;
+      if (!estAdmin) {
+        contenu.style.display = 'none';
+        verrou.style.display = 'block';
+        return;
+      }
+      verrou.style.display = 'none';
+      contenu.style.display = 'block';
+      const lignes = Array.isArray(pickingData.lignes) ? pickingData.lignes : [];
+      const filtre = document.getElementById('filtreBoutiquePicking');
+      if (filtre) {
+        const boutiques = [...new Set(lignes.map(l => String(l.boutique || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        const valeurActuelle = filtre.value;
+        filtre.innerHTML = '<option value="">-- Toutes les boutiques --</option>' +
+          boutiques.map(b => `<option value="${echapperHtmlTableauBord(b)}">${echapperHtmlTableauBord(b)}</option>`).join('');
+        filtre.value = boutiques.includes(valeurActuelle) ? valeurActuelle : '';
+      }
+      const recherche = normaliserEntetePicking((document.getElementById('recherchePicking') || {}).value || '');
+      const boutiqueChoisie = filtre ? filtre.value : '';
+      const affichees = lignes.filter(l => {
+        if (boutiqueChoisie && String(l.boutique || '').trim() !== boutiqueChoisie) return false;
+        if (!recherche) return true;
+        return normaliserEntetePicking([l.boutique, l.fournisseur, l.codeArticle, l.designation, l.ean, l.numeroCommande].join(' ')).includes(recherche);
+      });
+      const pieces = affichees.reduce((s, l) => s + (parseFloat(String(l.quantiteCommandee).replace(',', '.')) || 0), 0);
+      const sansPhoto = affichees.filter(l => !photoPicking(l)).length;
+      const compteurs = document.getElementById('pickingCompteurs');
+      if (compteurs) {
+        compteurs.textContent = lignes.length
+          ? `${affichees.length} article(s) affiché(s) sur ${lignes.length} · ${pieces} pièce(s) commandée(s)${sansPhoto ? ` · ${sansPhoto} sans photo dans Firebase` : ''}`
+          : 'Aucune liste de picking importée pour l’instant.';
+      }
+      const statut = document.getElementById('pickingStatut');
+      if (statut) {
+        statut.textContent = pickingData.dateImport
+          ? `Liste importée le ${new Date(pickingData.dateImport).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, gardée sur cet appareil. Un nouvel import remplace la liste du jour.`
+          : 'Importe le fichier Excel de la picking du jour, ou colle ses lignes. La liste reste sur cet appareil.';
+      }
+      const zone = document.getElementById('pickingTableau');
+      if (!zone) return;
+      if (!affichees.length) {
+        zone.innerHTML = '<p class="client-note" style="text-align:center; padding:1rem;">Rien à afficher.</p>';
+        return;
+      }
+      const esc = echapperHtmlTableauBord;
+      zone.innerHTML = `<div class="picking-table-wrap"><table class="picking-table">
+        <thead><tr><th>Photo</th><th>N° de boutique</th><th>Fournisseur</th><th>Code article</th><th>Désignation</th><th>Code EAN</th><th>Quantité commandée</th></tr></thead>
+        <tbody>${affichees.map(l => {
+          const photo = photoPicking(l);
+          const photoHtml = photo
+            ? `<img class="picking-photo" src="${esc(photo)}" alt="" loading="lazy">`
+            : '<div class="picking-sans-photo">Pas de photo<br>dans Firebase</div>';
+          return `<tr>
+            <td data-label="Photo">${photoHtml}</td>
+            <td data-label="N° de boutique"><strong>${esc(l.boutique || '—')}</strong></td>
+            <td data-label="Fournisseur">${esc(l.fournisseur || '—')}</td>
+            <td data-label="Code article">${esc(l.codeArticle || '—')}</td>
+            <td data-label="Désignation">${esc(l.designation || '—')}${l.taille ? `<br><span class="client-note">Taille : ${esc(l.taille)}</span>` : ''}${l.numeroCommande ? `<br><span class="client-note">${esc(l.typeEnvoi || '')} ${esc(l.numeroCommande)}</span>` : ''}</td>
+            <td data-label="Code EAN">${esc(l.ean || '—')}</td>
+            <td data-label="Quantité commandée"><strong>${esc(l.quantiteCommandee || '—')}</strong></td>
+          </tr>`;
+        }).join('')}</tbody></table></div>`;
+    }
+
+    function basculerPicking(ouvrir, defiler = true) {
+      if (ouvrir && estServiceClientLectureSeule) return; // pas de page Picking en lecture seule
+      if (ouvrir && tableauBordActif) basculerTableauBord(false, false);
+      if (ouvrir && clientsActif) basculerClients(false, false);
+      pickingActif = ouvrir;
+      const section = document.getElementById('sectionPicking');
+      const layout = document.getElementById('mainLayout');
+      const btn = document.getElementById('btnPicking');
+      if (section) section.style.display = ouvrir ? 'block' : 'none';
+      if (layout) layout.style.display = ouvrir ? 'none' : '';
+      if (btn) btn.innerHTML = ouvrir ? '📋 Retour aux reliquats' : '🧺 Picking';
+      if (ouvrir) afficherPicking();
+      if (defiler) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function enregistrerPicking(lignes) {
+      if (!estAdmin) return;
+      if (!lignes.length) {
+        alert('❌ Aucune ligne de picking reconnue dans ce fichier. Vérifie que ce sont bien les colonnes Dépôt, Fournisseur, Code article, Code à barre, Qté cde.');
+        return;
+      }
+      if (pickingData.lignes && pickingData.lignes.length &&
+          !confirm(`Remplacer la liste de picking actuelle (${pickingData.lignes.length} article(s)) par les ${lignes.length} article(s) importés ?`)) return;
+      pickingData = { dateImport: Date.now(), lignes };
+      try { localStorage.setItem('reliquats_picking_jour', JSON.stringify(pickingData)); } catch(e) {}
+      afficherPicking();
+      const sansPhoto = lignes.filter(l => !photoPicking(l)).length;
+      alert(`✅ Picking importée : ${lignes.length} article(s)${sansPhoto ? `, dont ${sansPhoto} sans photo dans Firebase pour l’instant` : ', toutes avec photo'}.`);
+    }
+
+    function decouperTextePicking(texte) {
+      const lignesTexte = String(texte || '').replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim());
+      if (!lignesTexte.length) return [];
+      let delimiteur = '\t';
+      if (!lignesTexte.some(l => l.includes('\t'))) {
+        delimiteur = lignesTexte.some(l => l.includes(';')) ? ';' : ',';
+      }
+      return lignesTexte.map(ligne => {
+        const cellules = [];
+        let cellule = '';
+        let guillemets = false;
+        for (let i = 0; i < ligne.length; i++) {
+          const c = ligne[i];
+          if (guillemets) {
+            if (c === '"' && ligne[i + 1] === '"') { cellule += '"'; i++; }
+            else if (c === '"') guillemets = false;
+            else cellule += c;
+          } else if (c === '"') guillemets = true;
+          else if (c === delimiteur) { cellules.push(cellule); cellule = ''; }
+          else cellule += c;
+        }
+        cellules.push(cellule);
+        return cellules;
+      });
+    }
+
+    // Lecture d'un vrai fichier .xlsx dans le navigateur, sans
+    // bibliothèque extérieure : un .xlsx est une archive zip de
+    // fichiers XML, décompressée avec DecompressionStream.
+    async function lireXlsxPicking(fichier) {
+      const tampon = await fichier.arrayBuffer();
+      const vue = new DataView(tampon);
+      let fin = -1;
+      for (let i = tampon.byteLength - 22; i >= 0 && i >= tampon.byteLength - 65558; i--) {
+        if (vue.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+      }
+      if (fin < 0) throw new Error('zip');
+      const nbEntrees = vue.getUint16(fin + 10, true);
+      let curseur = vue.getUint32(fin + 16, true);
+      const entrees = {};
+      const decodeur = new TextDecoder();
+      for (let n = 0; n < nbEntrees; n++) {
+        if (vue.getUint32(curseur, true) !== 0x02014b50) break;
+        const methode = vue.getUint16(curseur + 10, true);
+        const tailleCompressee = vue.getUint32(curseur + 20, true);
+        const longueurNom = vue.getUint16(curseur + 28, true);
+        const longueurExtra = vue.getUint16(curseur + 30, true);
+        const longueurCommentaire = vue.getUint16(curseur + 32, true);
+        const decalageLocal = vue.getUint32(curseur + 42, true);
+        const nom = decodeur.decode(new Uint8Array(tampon, curseur + 46, longueurNom));
+        entrees[nom] = { methode, tailleCompressee, decalageLocal };
+        curseur += 46 + longueurNom + longueurExtra + longueurCommentaire;
+      }
+      async function lireEntree(nom) {
+        const entree = entrees[nom];
+        if (!entree) return null;
+        const debut = entree.decalageLocal;
+        if (vue.getUint32(debut, true) !== 0x04034b50) throw new Error('zip');
+        const longueurNom = vue.getUint16(debut + 26, true);
+        const longueurExtra = vue.getUint16(debut + 28, true);
+        const debutDonnees = debut + 30 + longueurNom + longueurExtra;
+        const compresse = new Uint8Array(tampon, debutDonnees, entree.tailleCompressee);
+        if (entree.methode === 0) return decodeur.decode(compresse);
+        if (entree.methode !== 8 || typeof DecompressionStream === 'undefined') throw new Error('zip');
+        const flux = new Blob([compresse]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(flux).text();
+      }
+      const analyserXml = (xml) => new DOMParser().parseFromString(xml, 'application/xml');
+      const chainesPartagees = [];
+      const xmlChaines = await lireEntree('xl/sharedStrings.xml');
+      if (xmlChaines) {
+        analyserXml(xmlChaines).querySelectorAll('si').forEach(si => {
+          chainesPartagees.push([...si.querySelectorAll('t')].map(t => t.textContent).join(''));
+        });
+      }
+      let cheminFeuille = 'xl/worksheets/sheet1.xml';
+      const xmlClasseur = await lireEntree('xl/workbook.xml');
+      const xmlRelations = await lireEntree('xl/_rels/workbook.xml.rels');
+      if (xmlClasseur && xmlRelations) {
+        const feuille = analyserXml(xmlClasseur).querySelector('sheet');
+        const rid = feuille && (feuille.getAttribute('r:id') || feuille.getAttribute('id'));
+        if (rid) {
+          const relation = [...analyserXml(xmlRelations).querySelectorAll('Relationship')]
+            .find(r => r.getAttribute('Id') === rid);
+          const cible = relation && relation.getAttribute('Target');
+          if (cible) cheminFeuille = cible.startsWith('/') ? cible.slice(1) : ('xl/' + cible.replace(/^\.\//, ''));
+        }
+      }
+      const xmlFeuille = await lireEntree(cheminFeuille);
+      if (!xmlFeuille) throw new Error('feuille');
+      const colonneDepuisReference = (ref) => {
+        let col = 0;
+        for (const c of String(ref || '')) {
+          if (c >= 'A' && c <= 'Z') col = col * 26 + (c.charCodeAt(0) - 64);
+          else break;
+        }
+        return col - 1;
+      };
+      const lignes = [];
+      analyserXml(xmlFeuille).querySelectorAll('row').forEach(ligneXml => {
+        const cellules = [];
+        ligneXml.querySelectorAll('c').forEach(celluleXml => {
+          const idx = colonneDepuisReference(celluleXml.getAttribute('r'));
+          const type = celluleXml.getAttribute('t');
+          let valeur = '';
+          if (type === 's') {
+            const v = celluleXml.querySelector('v');
+            valeur = v ? (chainesPartagees[Number(v.textContent)] || '') : '';
+          } else if (type === 'inlineStr') {
+            valeur = [...celluleXml.querySelectorAll('t')].map(t => t.textContent).join('');
+          } else {
+            const v = celluleXml.querySelector('v');
+            valeur = v ? v.textContent : '';
+          }
+          if (idx >= 0) cellules[idx] = valeur;
+        });
+        lignes.push(Array.from({ length: cellules.length }, (_, i) => cellules[i] ?? ''));
+      });
+      return lignes;
+    }
+
+    const btnPicking = document.getElementById('btnPicking');
+    if (btnPicking) btnPicking.addEventListener('click', () => { if (estAdmin) basculerPicking(!pickingActif); });
+    const btnRetourReliquatsPicking = document.getElementById('btnRetourReliquatsPicking');
+    if (btnRetourReliquatsPicking) btnRetourReliquatsPicking.addEventListener('click', () => basculerPicking(false));
+    const recherchePicking = document.getElementById('recherchePicking');
+    if (recherchePicking) recherchePicking.addEventListener('input', afficherPicking);
+    const filtreBoutiquePicking = document.getElementById('filtreBoutiquePicking');
+    if (filtreBoutiquePicking) filtreBoutiquePicking.addEventListener('change', afficherPicking);
+    const btnImporterPicking = document.getElementById('btnImporterPicking');
+    const fichierImporterPicking = document.getElementById('fichierImporterPicking');
+    if (btnImporterPicking && fichierImporterPicking) {
+      btnImporterPicking.addEventListener('click', () => { if (estAdmin) fichierImporterPicking.click(); });
+      fichierImporterPicking.addEventListener('change', async () => {
+        const f = fichierImporterPicking.files && fichierImporterPicking.files[0];
+        fichierImporterPicking.value = '';
+        if (!f || !estAdmin) return;
+        try {
+          const nom = f.name.toLowerCase();
+          let lignesBrutes;
+          if (nom.endsWith('.xlsx')) lignesBrutes = await lireXlsxPicking(f);
+          else if (nom.endsWith('.csv') || nom.endsWith('.txt') || nom.endsWith('.tsv')) lignesBrutes = decouperTextePicking(await f.text());
+          else {
+            alert('❌ Format non lu : choisis le fichier Excel .xlsx de la picking, ou colle ses lignes avec le bouton « Coller les lignes ».');
+            return;
+          }
+          enregistrerPicking(lignesVersPicking(lignesBrutes));
+        } catch(e) {
+          alert('❌ Fichier illisible. Essaie de copier les lignes dans Excel et de les coller avec le bouton « Coller les lignes ».');
+        }
+      });
+    }
+    const btnCollerPicking = document.getElementById('btnCollerPicking');
+    const zoneCollerPicking = document.getElementById('zoneCollerPicking');
+    if (btnCollerPicking && zoneCollerPicking) {
+      btnCollerPicking.addEventListener('click', () => {
+        zoneCollerPicking.style.display = zoneCollerPicking.style.display === 'none' ? 'block' : 'none';
+        const zoneTexte = document.getElementById('texteCollerPicking');
+        if (zoneCollerPicking.style.display === 'block' && zoneTexte) zoneTexte.focus();
+      });
+    }
+    const btnValiderCollerPicking = document.getElementById('btnValiderCollerPicking');
+    if (btnValiderCollerPicking) {
+      btnValiderCollerPicking.addEventListener('click', () => {
+        if (!estAdmin) return;
+        const zoneTexte = document.getElementById('texteCollerPicking');
+        const lignes = lignesVersPicking(decouperTextePicking(zoneTexte ? zoneTexte.value : ''));
+        enregistrerPicking(lignes);
+        if (lignes.length && zoneCollerPicking) zoneCollerPicking.style.display = 'none';
+      });
+    }
+    const btnViderPicking = document.getElementById('btnViderPicking');
+    if (btnViderPicking) {
+      btnViderPicking.addEventListener('click', () => {
+        if (!estAdmin || !pickingData.lignes.length) return;
+        if (!confirm('Vider la liste de picking du jour ?')) return;
+        pickingData = { dateImport: null, lignes: [] };
+        try { localStorage.removeItem('reliquats_picking_jour'); } catch(e) {}
+        afficherPicking();
+      });
+    }
+
 
     btnToggleVueGlobale.addEventListener('click', () => {
       vueGlobaleActive = !vueGlobaleActive;
@@ -3263,6 +3743,7 @@
       poser('dateDebutFiltre', etat.dateDebut);
       poser('dateFinFiltre', etat.dateFin);
       poser('rechercheClients', etat.rechercheClients);
+      poser('recherchePicking', etat.recherchePicking);
       poser('triClients', etat.triClients);
       // Les options boutique n'existent qu'après l'arrivée des données :
       // mettreAJourListeBoutiques réappliquera ce filtre à ce moment-là.
@@ -3275,7 +3756,8 @@
       }
       if (etat.formulaireDeplie) basculerFormulaireReliquats(true, false);
       chargerDonneesEnTempsReel();
-      if (etat.vue === 'clients') basculerClients(true, false);
+      if (etat.vue === 'picking') { basculerPicking(true, false); poser('filtreBoutiquePicking', etat.filtreBoutiquePicking); if (typeof afficherPicking === 'function') afficherPicking(); }
+      else if (etat.vue === 'clients') basculerClients(true, false);
       else if (etat.vue === 'tableau') basculerTableauBord(true, false);
       else if (etat.vueGlobale) {
         vueGlobaleActive = true;
