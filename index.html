@@ -444,12 +444,7 @@
         <div class="picking-barre">
           <button type="button" class="btn-tb-voir-tout" id="btnImporterPicking">⬆️ Importer le fichier Excel de picking</button>
           <input type="file" id="fichierImporterPicking" accept=".xlsx,.csv,.txt,.tsv" style="display:none;">
-          <button type="button" class="btn-tb-voir-tout" id="btnCollerPicking">📋 Coller les lignes</button>
           <button type="button" class="btn-tb-voir-tout" id="btnViderPicking">🗑️ Vider la liste</button>
-        </div>
-        <div id="zoneCollerPicking" style="display:none; margin-bottom:.8rem;">
-          <textarea id="texteCollerPicking" rows="6" placeholder="Colle ici les lignes copiées depuis Excel (avec les en-têtes Dépôt, Fournisseur, Code article, Désignation, Code à barre, Qté cde...)" style="width:100%; box-sizing:border-box;"></textarea>
-          <button type="button" class="btn-tb-voir-tout" id="btnValiderCollerPicking" style="margin-top:.5rem;">✅ Importer les lignes collées</button>
         </div>
         <div class="picking-barre">
           <input type="text" id="recherchePicking" placeholder="🔍 Rechercher un article, un fournisseur, un EAN..." autocomplete="off">
@@ -2392,7 +2387,7 @@
     // (catalogue_photos), par code article + fournisseur, sinon par
     // code EAN, sinon dans les reliquats déjà en base.
     // Import : fichier Excel (.xlsx lu directement, sans service
-    // extérieur), .csv, ou lignes collées. Colonnes de la liste
+    // extérieur) ou .csv. Colonnes de la liste
     // « Articles en commande client (e-commerce) » d'Adel : Dépôt,
     // Fournisseur, Code article, Désignation, Taille, Code à barre,
     // Qté à liv, Type d'envoi, N° cde, Qté cde, Stock. Le cas deux
@@ -2755,32 +2750,13 @@
           if (nom.endsWith('.xlsx')) lignesBrutes = await lireXlsxPicking(f);
           else if (nom.endsWith('.csv') || nom.endsWith('.txt') || nom.endsWith('.tsv')) lignesBrutes = decouperTextePicking(await f.text());
           else {
-            alert('❌ Format non lu : choisis le fichier Excel .xlsx de la picking, ou colle ses lignes avec le bouton « Coller les lignes ».');
+            alert('❌ Format non lu : choisis le fichier Excel .xlsx de la picking.');
             return;
           }
           enregistrerPicking(lignesVersPicking(lignesBrutes));
         } catch(e) {
-          alert('❌ Fichier illisible. Essaie de copier les lignes dans Excel et de les coller avec le bouton « Coller les lignes ».');
+          alert('❌ Fichier illisible. Vérifie que c’est bien le fichier Excel .xlsx de la picking.');
         }
-      });
-    }
-    const btnCollerPicking = document.getElementById('btnCollerPicking');
-    const zoneCollerPicking = document.getElementById('zoneCollerPicking');
-    if (btnCollerPicking && zoneCollerPicking) {
-      btnCollerPicking.addEventListener('click', () => {
-        zoneCollerPicking.style.display = zoneCollerPicking.style.display === 'none' ? 'block' : 'none';
-        const zoneTexte = document.getElementById('texteCollerPicking');
-        if (zoneCollerPicking.style.display === 'block' && zoneTexte) zoneTexte.focus();
-      });
-    }
-    const btnValiderCollerPicking = document.getElementById('btnValiderCollerPicking');
-    if (btnValiderCollerPicking) {
-      btnValiderCollerPicking.addEventListener('click', () => {
-        if (!estAdmin) return;
-        const zoneTexte = document.getElementById('texteCollerPicking');
-        const lignes = lignesVersPicking(decouperTextePicking(zoneTexte ? zoneTexte.value : ''));
-        enregistrerPicking(lignes);
-        if (lignes.length && zoneCollerPicking) zoneCollerPicking.style.display = 'none';
       });
     }
     const btnViderPicking = document.getElementById('btnViderPicking');
