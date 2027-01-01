@@ -341,11 +341,33 @@
     .picking-barre select { width:auto; }
     .picking-compteurs { font-weight:700; margin:.4rem 0 .8rem; }
     .picking-table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; }
-    .picking-table { width:100%; border-collapse:collapse; min-width:780px; }
+    .picking-table { width:100%; border-collapse:collapse; min-width:980px; }
     .picking-table th { background:#101c3f; color:#fff; text-align:left; padding:.6rem; font-size:.88rem; }
     .picking-table td { border-top:1px solid var(--border); padding:.55rem .6rem; vertical-align:middle; word-break:break-word; }
     .picking-photo { width:72px; height:72px; object-fit:contain; border-radius:8px; border:1px solid var(--border); background:var(--card-bg); display:block; }
     .picking-sans-photo { width:72px; min-height:72px; display:flex; align-items:center; justify-content:center; text-align:center; border:1px dashed var(--border); border-radius:8px; color:var(--subtext); font-size:.72rem; padding:.3rem; box-sizing:border-box; }
+
+    .picking-ecart { color:#dc2626; font-weight:700; font-size:.88rem; }
+    .picking-case-croix { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border:2px solid #dc2626; border-radius:4px; color:#dc2626; font-weight:900; line-height:1; vertical-align:-3px; }
+    .picking-stepper { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; margin-bottom:.45rem; }
+    .picking-step { width:38px; height:38px; border-radius:10px; border:1px solid var(--border); background:var(--card-bg); color:var(--text); font-size:1.2rem; font-weight:800; cursor:pointer; }
+    .picking-step:disabled { opacity:.4; }
+    .picking-qte-prise { width:58px; text-align:center; font-weight:800; }
+    .picking-expo-label { display:flex; gap:.45rem; align-items:flex-start; font-size:.88rem; margin:.35rem 0 .55rem; cursor:pointer; }
+    .picking-expo-label input { width:20px; height:20px; flex-shrink:0; }
+    .picking-btn { margin-top:.3rem; }
+    .picking-btn-valider { background:#0f766e !important; color:#fff !important; font-weight:800; }
+    .picking-badge { display:inline-block; border-radius:8px; padding:.35rem .55rem; font-weight:800; font-size:.9rem; margin-bottom:.35rem; }
+    .picking-badge-picke { background:rgba(22,163,74,.18); color:#15803d; }
+    .picking-badge-partiel { background:rgba(217,119,6,.2); color:#b45309; }
+    .picking-badge-introuvable { background:rgba(220,38,38,.16); color:#dc2626; }
+    .picking-badge-expo { background:rgba(147,51,234,.18); color:#7e22ce; }
+    tr.picking-ligne-picke td { background:rgba(22,163,74,.07); }
+    tr.picking-ligne-partiel td { background:rgba(217,119,6,.09); }
+    tr.picking-ligne-introuvable td { background:rgba(220,38,38,.07); }
+    tr.picking-ligne-expo td { background:rgba(147,51,234,.09); }
+    .picking-filtre-case { display:inline-flex; align-items:center; gap:.4rem; font-weight:700; font-size:.92rem; cursor:pointer; }
+    .picking-filtre-case input { width:20px; height:20px; }
     @media (max-width:700px) {
       .picking-table { min-width:0; }
       .picking-table thead { display:none; }
@@ -444,6 +466,7 @@
         <div class="picking-barre">
           <button type="button" class="btn-tb-voir-tout" id="btnImporterPicking">⬆️ Importer le fichier Excel de picking</button>
           <input type="file" id="fichierImporterPicking" accept=".xlsx,.csv,.txt,.tsv" style="display:none;">
+          <button type="button" class="btn-tb-voir-tout" id="btnExporterPicking">📊 Exporter la picking en Excel</button>
           <button type="button" class="btn-tb-voir-tout" id="btnViderPicking">🗑️ Vider la liste</button>
         </div>
         <div class="picking-barre">
@@ -451,7 +474,10 @@
           <select id="filtreBoutiquePicking" title="Filtrer par boutique">
             <option value="">-- Toutes les boutiques --</option>
           </select>
+          <label class="picking-filtre-case"><input type="checkbox" id="filtreRestantsPicking"> Restants seulement</label>
+          <label class="picking-filtre-case"><input type="checkbox" id="filtreEcartsPicking"> ❌ Écarts boutique à vérifier</label>
         </div>
+        <p class="client-note" style="margin-bottom:.6rem;">❌ = la boutique de l’Excel et celle indiquée sur fleux.com ne correspondent pas : à vérifier sur place, car parfois c’est le site qui est faux. Valide chaque article pické avec sa quantité prise, ou coche « Modèle d’expo » si le seul article restant n’est pas vendable pour le e-commerce. Quand la picking est terminée, exporte-la en Excel pour l’envoyer à ton responsable des stocks.</p>
         <p class="picking-compteurs" id="pickingCompteurs"></p>
         <div id="pickingTableau"></div>
       </div>
@@ -2510,6 +2536,50 @@
       return '';
     }
 
+    // Écarts d'emplacement boutique relevés lors de l'analyse picking
+    // contre fleux.com (routine demandée par Adel le 01/01/2027) :
+    // EAN -> boutique indiquée sur le site. Rempli après chaque
+    // analyse du fichier envoyé par Adel ; libellé neutre
+    // « à vérifier », car parfois c'est le site qui est faux.
+    const ECARTS_BOUTIQUE_PICKING = {
+      // "1234567890123": "Fleux 3",
+    };
+
+    function numeroBoutiquePicking(v) {
+      const m = String(v || '').match(/(\d+)\s*$/);
+      return m ? m[1] : '';
+    }
+
+    function boutiqueSitePicking(ligne) {
+      return String(ligne.boutiqueSite || ECARTS_BOUTIQUE_PICKING[String(ligne.ean || '').trim()] || '').trim();
+    }
+
+    function ecartBoutiquePicking(ligne) {
+      const site = boutiqueSitePicking(ligne);
+      const numExcel = numeroBoutiquePicking(ligne.boutique);
+      const numSite = numeroBoutiquePicking(site);
+      return !!(site && numExcel && numSite && numExcel !== numSite);
+    }
+
+    function quantitePicking(v) {
+      const n = parseFloat(String(v ?? '').replace(',', '.'));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function statutLignePicking(ligne) {
+      if (!ligne.valide) return { code: 'a-faire', libelle: 'À picker' };
+      const commandee = quantitePicking(ligne.quantiteCommandee);
+      const prise = quantitePicking(ligne.quantitePrise);
+      if (ligne.modeleExpo) return { code: 'expo', libelle: '🏷️ Modèle d’expo, non vendable e-commerce' };
+      if (prise <= 0) return { code: 'introuvable', libelle: `❌ Introuvable 0/${commandee}` };
+      if (prise < commandee) return { code: 'partiel', libelle: `⚠️ Pris ${prise}/${commandee}, manque ${commandee - prise}` };
+      return { code: 'picke', libelle: `✓ Pické ${prise}/${commandee}` };
+    }
+
+    function sauvegarderPicking() {
+      try { localStorage.setItem('reliquats_picking_jour', JSON.stringify(pickingData)); } catch(e) {}
+    }
+
     function afficherPicking() {
       const contenu = document.getElementById('pickingContenuAdmin');
       const verrou = document.getElementById('pickingVerrou');
@@ -2532,24 +2602,33 @@
       }
       const recherche = normaliserEntetePicking((document.getElementById('recherchePicking') || {}).value || '');
       const boutiqueChoisie = filtre ? filtre.value : '';
-      const affichees = lignes.filter(l => {
+      const restantsSeulement = !!(document.getElementById('filtreRestantsPicking') || {}).checked;
+      const ecartsSeulement = !!(document.getElementById('filtreEcartsPicking') || {}).checked;
+      const affichees = lignes.map((l, idx) => ({ l, idx })).filter(({ l }) => {
         if (boutiqueChoisie && String(l.boutique || '').trim() !== boutiqueChoisie) return false;
+        if (restantsSeulement && l.valide) return false;
+        if (ecartsSeulement && !ecartBoutiquePicking(l)) return false;
         if (!recherche) return true;
-        return normaliserEntetePicking([l.boutique, l.fournisseur, l.codeArticle, l.designation, l.ean, l.numeroCommande].join(' ')).includes(recherche);
+        return normaliserEntetePicking([l.boutique, boutiqueSitePicking(l), l.fournisseur, l.codeArticle, l.designation, l.ean, l.numeroCommande].join(' ')).includes(recherche);
       });
-      const pieces = affichees.reduce((s, l) => s + (parseFloat(String(l.quantiteCommandee).replace(',', '.')) || 0), 0);
-      const sansPhoto = affichees.filter(l => !photoPicking(l)).length;
+      const piecesCommandees = lignes.reduce((s, l) => s + quantitePicking(l.quantiteCommandee), 0);
+      const piecesPrises = lignes.filter(l => l.valide).reduce((s, l) => s + quantitePicking(l.quantitePrise), 0);
+      const nbValides = lignes.filter(l => l.valide).length;
+      const nbManquants = lignes.filter(l => l.valide && !l.modeleExpo).reduce((s, l) => s + Math.max(0, quantitePicking(l.quantiteCommandee) - quantitePicking(l.quantitePrise)), 0);
+      const nbExpo = lignes.filter(l => l.valide && l.modeleExpo).length;
+      const nbEcarts = lignes.filter(l => ecartBoutiquePicking(l)).length;
+      const sansPhoto = affichees.filter(({ l }) => !photoPicking(l)).length;
       const compteurs = document.getElementById('pickingCompteurs');
       if (compteurs) {
         compteurs.textContent = lignes.length
-          ? `${affichees.length} article(s) affiché(s) sur ${lignes.length} · ${pieces} pièce(s) commandée(s)${sansPhoto ? ` · ${sansPhoto} sans photo dans Firebase` : ''}`
+          ? `${nbValides}/${lignes.length} article(s) validé(s) · ${piecesPrises}/${piecesCommandees} pièce(s) prise(s) · ${nbManquants} manquant(s) · ${nbExpo} modèle(s) d’expo · ${nbEcarts} écart(s) boutique à vérifier${sansPhoto ? ` · ${sansPhoto} sans photo dans Firebase` : ''}`
           : 'Aucune liste de picking importée pour l’instant.';
       }
       const statut = document.getElementById('pickingStatut');
       if (statut) {
         statut.textContent = pickingData.dateImport
-          ? `Liste importée le ${new Date(pickingData.dateImport).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, gardée sur cet appareil. Un nouvel import remplace la liste du jour.`
-          : 'Importe le fichier Excel de la picking du jour, ou colle ses lignes. La liste reste sur cet appareil.';
+          ? `Liste importée le ${new Date(pickingData.dateImport).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, gardée sur cet appareil avec tes validations. Un nouvel import remplace la liste du jour.`
+          : 'Importe le fichier Excel de la picking du jour. La liste et tes validations restent sur cet appareil.';
       }
       const zone = document.getElementById('pickingTableau');
       if (!zone) return;
@@ -2559,23 +2638,91 @@
       }
       const esc = echapperHtmlTableauBord;
       zone.innerHTML = `<div class="picking-table-wrap"><table class="picking-table">
-        <thead><tr><th>Photo</th><th>N° de boutique</th><th>Fournisseur</th><th>Code article</th><th>Désignation</th><th>Code EAN</th><th>Quantité commandée</th></tr></thead>
-        <tbody>${affichees.map(l => {
+        <thead><tr><th>Photo</th><th>N° de boutique</th><th>Fournisseur</th><th>Code article</th><th>Désignation</th><th>Code EAN</th><th>Quantité commandée</th><th>Validation</th></tr></thead>
+        <tbody>${affichees.map(({ l, idx }) => {
           const photo = photoPicking(l);
           const photoHtml = photo
             ? `<img class="picking-photo" src="${esc(photo)}" alt="" loading="lazy">`
             : '<div class="picking-sans-photo">Pas de photo<br>dans Firebase</div>';
-          return `<tr>
+          const site = boutiqueSitePicking(l);
+          const ecart = ecartBoutiquePicking(l);
+          const boutiqueHtml = `<strong>${esc(l.boutique || '—')}</strong>` + (ecart
+            ? `<br><span class="picking-ecart"><span class="picking-case-croix">✕</span> Site : ${esc(site)} · à vérifier</span>`
+            : '');
+          const commandee = quantitePicking(l.quantiteCommandee);
+          const prise = l.quantitePrise === undefined || l.quantitePrise === null ? commandee : quantitePicking(l.quantitePrise);
+          const st = statutLignePicking(l);
+          const validationHtml = l.valide
+            ? `<span class="picking-badge picking-badge-${st.code}">${esc(st.libelle)}</span><br>
+               <button type="button" class="btn-tb-voir-tout picking-btn" data-picking-action="devalider" data-picking-idx="${idx}">Dévalider / corriger</button>`
+            : `<div class="picking-stepper">
+                 <button type="button" class="picking-step" data-picking-action="moins" data-picking-idx="${idx}" ${l.modeleExpo ? 'disabled' : ''} aria-label="Quantité prise moins">−</button>
+                 <input type="number" class="picking-qte-prise" data-picking-qte="${idx}" value="${prise}" min="0" max="${commandee}" step="1" ${l.modeleExpo ? 'disabled' : ''} aria-label="Quantité prise">
+                 <button type="button" class="picking-step" data-picking-action="plus" data-picking-idx="${idx}" ${l.modeleExpo ? 'disabled' : ''} aria-label="Quantité prise plus">+</button>
+                 <span class="client-note">/ ${commandee} prise(s)</span>
+               </div>
+               <label class="picking-expo-label"><input type="checkbox" data-picking-expo="${idx}" ${l.modeleExpo ? 'checked' : ''}> 🏷️ Modèle d’expo, non vendable e-commerce</label>
+               <button type="button" class="btn-tb-voir-tout picking-btn picking-btn-valider" data-picking-action="valider" data-picking-idx="${idx}">✓ Valider</button>`;
+          return `<tr class="picking-ligne-${st.code}">
             <td data-label="Photo">${photoHtml}</td>
-            <td data-label="N° de boutique"><strong>${esc(l.boutique || '—')}</strong></td>
+            <td data-label="N° de boutique">${boutiqueHtml}</td>
             <td data-label="Fournisseur">${esc(l.fournisseur || '—')}</td>
             <td data-label="Code article">${esc(l.codeArticle || '—')}</td>
             <td data-label="Désignation">${esc(l.designation || '—')}${l.taille ? `<br><span class="client-note">Taille : ${esc(l.taille)}</span>` : ''}${l.numeroCommande ? `<br><span class="client-note">${esc(l.typeEnvoi || '')} ${esc(l.numeroCommande)}</span>` : ''}</td>
             <td data-label="Code EAN">${esc(l.ean || '—')}</td>
             <td data-label="Quantité commandée"><strong>${esc(l.quantiteCommandee || '—')}</strong></td>
+            <td data-label="Validation">${validationHtml}</td>
           </tr>`;
         }).join('')}</tbody></table></div>`;
     }
+
+    function exporterPickingExcel() {
+      if (!estAdmin) return;
+      const lignes = Array.isArray(pickingData.lignes) ? pickingData.lignes : [];
+      if (!lignes.length) { alert('Aucune liste de picking à exporter.'); return; }
+      const nonValides = lignes.filter(l => !l.valide).length;
+      if (nonValides && !confirm(`Il reste ${nonValides} article(s) non validé(s). Exporter quand même la picking en Excel ?`)) return;
+      const dateJour = new Date();
+      const dateFr = dateJour.toLocaleDateString('fr-FR');
+      const entete = ['Date', 'N° de boutique (Excel)', 'Boutique indiquée sur le site (à vérifier)', 'Fournisseur', 'Code article', 'Désignation', 'Taille', 'Code EAN', 'Type d’envoi', 'N° de commande', 'Quantité commandée', 'Quantité prise', 'Manquant', 'Statut picking', 'Modèle d’expo non vendable e-commerce'];
+      const donnees = [entete];
+      lignes.forEach(l => {
+        const commandee = quantitePicking(l.quantiteCommandee);
+        const prise = l.valide ? quantitePicking(l.quantitePrise) : '';
+        const st = statutLignePicking(l);
+        donnees.push([
+          dateFr,
+          l.boutique || '',
+          ecartBoutiquePicking(l) ? boutiqueSitePicking(l) : '',
+          l.fournisseur || '',
+          l.codeArticle || '',
+          l.designation || '',
+          l.taille || '',
+          l.ean || '',
+          l.typeEnvoi || '',
+          l.numeroCommande || '',
+          commandee,
+          prise,
+          l.valide ? Math.max(0, commandee - quantitePicking(l.quantitePrise)) : '',
+          l.valide ? st.libelle.replace(/^[✓⚠️❌🏷️\s]+/, '') : 'Non validé',
+          l.modeleExpo && l.valide ? 'Oui' : ''
+        ]);
+      });
+      const blob = genererXLSX(donnees, {
+        largeurs: [12, 18, 24, 24, 16, 42, 10, 16, 14, 15, 15, 13, 10, 34, 20],
+        colonnesNumeriques: [10, 11, 12],
+        nomFeuille: 'Picking'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `picking-fleux-${dateJour.toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
 
     function basculerPicking(ouvrir, defiler = true) {
       if (ouvrir && estServiceClientLectureSeule) return; // pas de page Picking en lecture seule
@@ -2601,7 +2748,7 @@
       if (pickingData.lignes && pickingData.lignes.length &&
           !confirm(`Remplacer la liste de picking actuelle (${pickingData.lignes.length} article(s)) par les ${lignes.length} article(s) importés ?`)) return;
       pickingData = { dateImport: Date.now(), lignes };
-      try { localStorage.setItem('reliquats_picking_jour', JSON.stringify(pickingData)); } catch(e) {}
+      sauvegarderPicking();
       afficherPicking();
       const sansPhoto = lignes.filter(l => !photoPicking(l)).length;
       alert(`✅ Picking importée : ${lignes.length} article(s)${sansPhoto ? `, dont ${sansPhoto} sans photo dans Firebase pour l’instant` : ', toutes avec photo'}.`);
@@ -2756,6 +2903,57 @@
           enregistrerPicking(lignesVersPicking(lignesBrutes));
         } catch(e) {
           alert('❌ Fichier illisible. Vérifie que c’est bien le fichier Excel .xlsx de la picking.');
+        }
+      });
+    }
+
+    const filtreRestantsPicking = document.getElementById('filtreRestantsPicking');
+    if (filtreRestantsPicking) filtreRestantsPicking.addEventListener('change', afficherPicking);
+    const filtreEcartsPicking = document.getElementById('filtreEcartsPicking');
+    if (filtreEcartsPicking) filtreEcartsPicking.addEventListener('change', afficherPicking);
+    const btnExporterPicking = document.getElementById('btnExporterPicking');
+    if (btnExporterPicking) btnExporterPicking.addEventListener('click', exporterPickingExcel);
+    const zonePickingTableau = document.getElementById('pickingTableau');
+    if (zonePickingTableau) {
+      zonePickingTableau.addEventListener('click', (e) => {
+        if (!estAdmin) return;
+        const btn = e.target.closest('[data-picking-action]');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-picking-idx'));
+        const ligne = pickingData.lignes[idx];
+        if (!ligne) return;
+        const action = btn.getAttribute('data-picking-action');
+        const commandee = quantitePicking(ligne.quantiteCommandee);
+        if (ligne.quantitePrise === undefined || ligne.quantitePrise === null) ligne.quantitePrise = commandee;
+        if (action === 'moins') ligne.quantitePrise = Math.max(0, quantitePicking(ligne.quantitePrise) - 1);
+        else if (action === 'plus') ligne.quantitePrise = Math.min(commandee, quantitePicking(ligne.quantitePrise) + 1);
+        else if (action === 'valider') {
+          if (ligne.modeleExpo) ligne.quantitePrise = 0;
+          ligne.valide = true;
+        } else if (action === 'devalider') ligne.valide = false;
+        sauvegarderPicking();
+        afficherPicking();
+      });
+      zonePickingTableau.addEventListener('change', (e) => {
+        if (!estAdmin) return;
+        const caseExpo = e.target.closest('[data-picking-expo]');
+        if (caseExpo) {
+          const ligne = pickingData.lignes[Number(caseExpo.getAttribute('data-picking-expo'))];
+          if (!ligne) return;
+          ligne.modeleExpo = caseExpo.checked;
+          ligne.quantitePrise = caseExpo.checked ? 0 : quantitePicking(ligne.quantiteCommandee);
+          sauvegarderPicking();
+          afficherPicking();
+          return;
+        }
+        const champQte = e.target.closest('[data-picking-qte]');
+        if (champQte) {
+          const ligne = pickingData.lignes[Number(champQte.getAttribute('data-picking-qte'))];
+          if (!ligne) return;
+          const commandee = quantitePicking(ligne.quantiteCommandee);
+          ligne.quantitePrise = Math.max(0, Math.min(commandee, quantitePicking(champQte.value)));
+          sauvegarderPicking();
+          afficherPicking();
         }
       });
     }
@@ -3497,10 +3695,12 @@
     // Vrai fichier Excel (.xlsx) généré dans l'appli, sans bibliothèque :
     // accents, guillemets et EAN propres dans Excel et Google Sheets
     // (le CSV donnait des lettres bizarres, constaté le 28/12/2026).
-    function genererXLSX(lignes) {
+    function genererXLSX(lignes, options) {
+      options = options || {};
       const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       const col = n => { let s=''; n++; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26);} return s; };
-      const largeurs = [12,15,26,16,20,44,10,10,12,12];
+      const largeurs = options.largeurs || [12,15,26,16,20,44,10,10,12,12];
+      const colonnesNumeriques = options.colonnesNumeriques || [6];
       let sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
@@ -3511,7 +3711,7 @@
         r.forEach((v, ci) => {
           const ref = col(ci) + (ri+1);
           const style = ri === 0 ? ' s="1"' : '';
-          if (ci === 6 && ri > 0 && v !== '' && !isNaN(Number(v))) {
+          if (colonnesNumeriques.includes(ci) && ri > 0 && v !== '' && !isNaN(Number(v))) {
             sheet += `<c r="${ref}"${style}><v>${Number(v)}</v></c>`;
           } else {
             sheet += `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
@@ -3525,7 +3725,7 @@
       const fichiers = {
         '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
         '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-        'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Reliquats" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + (options.nomFeuille || 'Reliquats') + '" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
         'xl/styles.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D2A6B"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>',
         'xl/worksheets/sheet1.xml': sheet
